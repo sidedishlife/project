@@ -318,42 +318,34 @@ const howCard = (p: ReturnType<typeof byDay>) => `<div class="card how">
     <div class="hrow"><span class="hk">언제</span><span>${esc(p.use)}</span></div>
     <div class="hrow"><span class="hk warn">주의</span><span>${esc(p.note)}</span></div>
   </div>`;
-/** 예문 카드: ▶ 그 문장만 N번 듣기(다시 누르면 멈춤) · 🎙 따라 말하기(그 자리에서 점수) */
+/** 예문 카드: ▶ 그 문장만 N번 듣기 (다시 누르면 멈춤, 또 누르면 이어서) */
 const exampleCard = (p: ReturnType<typeof byDay>, i: number) => {
   const e = p.ex[i], playing = listen.cur === i, n = Math.min(listen.heard[i] ?? 0, rounds());
-  const rec = talk.rec === i, busyHere = talk.busy === i, res = talk.res[i];
-  const ok = res ? speakGrade(res.score) !== 'again' : false;
-  return `<div class="card spell ${playing || rec ? 'now' : ''}">
+  return `<div class="card spell ${playing ? 'now' : ''}">
     <div class="srow"><div class="grow"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="ko">${esc(e.ko)}</div></div></div>
     <div class="sctl">
       <button class="play ${playing ? 'on' : ''}" data-act="sentence" data-i="${i}" aria-label="${playing ? '멈춤' : `이 문장 ${rounds()}번 듣기`}">${playing ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : ico('play')}</button>
       <div class="lc grow"><div class="bar mint"><i style="width:${Math.round((n / rounds()) * 100)}%"></i></div><span>${n === rounds() ? '✓ ' : ''}${n} / ${rounds()}</span></div>
-      <button class="talk ${rec ? 'rec' : ''} ${ok ? 'ok' : ''}" data-act="talk" data-i="${i}" ${busyHere ? 'disabled' : ''} aria-label="${rec ? '말하기 끝' : '따라 말하기'}">${busyHere ? '<span class="spin sm"></span>' : ico(rec ? 'stop' : 'mic')}</button>
     </div>
-    ${rec ? '<div class="small muted">말하고 나서 ■를 누르세요</div>' : ''}
-    ${res ? `<div class="said ${ok ? 'ok' : 'ng'}"><span class="score">${res.score}점</span><span class="heard">${res.marks.map((m) => (m.ok ? esc(m.w) : `<span class="x">${esc(m.w)}</span>`)).join(' ')}</span></div>` : ''}
   </div>`;
 };
 
-// ───────── 새 룬 각인: 한 화면에서 위에서 아래로 (석판 → 설명 → 예문 듣고 따라 말하기 → 각인)
+// ───────── 새 룬 각인: 한 화면에서 위에서 아래로 (석판 → 설명 → 예문 듣기 → 각인)
 interface LearnSt { day: number; done: boolean; saved: boolean }
 let learn: LearnSt | null = null;
 let loopToken = 0;
 const rounds = () => st.listenRounds || 20;
 /** 듣기: 문장마다 ▶를 누르면 그 문장만 설정 횟수(기본 20번) 반복. 다시 누르면 멈추고, 다음에 누르면 이어서 */
 const listen = { ctx: '', heard: [0, 0, 0], cur: -1 };
-/** 따라 말하기: 문장마다 녹음 → 받아쓰기 → 단어 단위 비교 */
-const talk = { rec: -1, busy: -1, res: [null, null, null] as (SpeakResult | null)[] };
 function listenCtx(ctx: string) {
   if (listen.ctx === ctx) return;
-  stopListen(); stopTalk();
-  listen.ctx = ctx; listen.heard = [0, 0, 0]; talk.res = [null, null, null];
+  stopListen();
+  listen.ctx = ctx; listen.heard = [0, 0, 0];
 }
 function stopListen() { loopToken++; stopAudio(); listen.cur = -1; }
-function stopTalk() { if (talk.rec >= 0) cancelRecording(); talk.rec = -1; }
 async function toggleSentence(i: number, text: string) {
   if (listen.cur === i) { stopListen(); render(); return; }
-  stopListen(); stopTalk();
+  stopListen();
   if (listen.heard[i] >= rounds()) listen.heard[i] = 0; // 다 들은 문장을 다시 누르면 처음부터
   const token = ++loopToken;
   listen.cur = i; unlockAudio(); render();
@@ -371,26 +363,6 @@ async function toggleSentence(i: number, text: string) {
     if (token === loopToken) { listen.cur = -1; render(); }
   }
 }
-async function toggleTalk(i: number, en: string) {
-  if (talk.busy >= 0) return;
-  if (talk.rec === i) {
-    talk.rec = -1; talk.busy = i; render();
-    try {
-      const heard = await stopAndTranscribe('en');
-      const r = compare(en, heard);
-      talk.res[i] = r;
-      if (speakGrade(r.score) !== 'again') { today().spoken++; claimQuests(); }
-    } catch (e) { toast(errMsg(e)); } finally { talk.busy = -1; render(); }
-    return;
-  }
-  stopListen(); stopTalk();
-  if (!recordingSupported()) { toast('이 브라우저는 녹음을 못 해요'); return; }
-  try {
-    unlockAudio();
-    await startRecording(15_000, () => toggleTalk(i, en));
-    talk.rec = i; render();
-  } catch (e) { toast(errMsg(e)); }
-}
 function startLearn(day: number) {
   learn = { day, done: false, saved: false };
   listenCtx(`learn-${day}`);
@@ -399,7 +371,7 @@ function startLearn(day: number) {
 }
 async function finishLearn() {
   if (!learn || learn.saved) return;
-  stopListen(); stopTalk();
+  stopListen();
   learn.saved = true;
   try {
     const rune = await papi.learn(learn.day);
@@ -429,13 +401,13 @@ function learnView() {
         <p style="margin:0">10분 뒤 첫 전투에서 다시 만나요.<br>잊을 때쯤 잊음이가 이 룬을 노리러 와요.</p></div>
       <button class="btn" data-act="home">${ico('castle')}마을로</button>`, tabletHtml(p, label));
   }
-  const heard = listen.heard.filter((n) => n >= rounds()).length, spoke = talk.res.filter((r) => r && speakGrade(r.score) !== 'again').length;
+  const heard = listen.heard.filter((n) => n >= rounds()).length;
   return layout(rg.bg, top, `
     ${howCard(p)}
-    <div class="ttl" style="margin:6px 0 0">예문 3개 · 듣고 따라 말하기</div>
-    <div class="small muted" style="margin-top:-8px">▶ 그 문장을 ${rounds()}번 이어서 들려줘요 (다시 누르면 멈춤) · 🎙 따라 말하고 ■를 누르면 점수가 나와요</div>
+    <div class="ttl" style="margin:6px 0 0">예문 3개 듣기</div>
+    <div class="small muted" style="margin-top:-8px">▶를 누르면 그 문장을 ${rounds()}번 이어서 들려줘요. 다시 누르면 멈추고, 또 누르면 이어서 들어요.</div>
     ${p.ex.map((_, i) => exampleCard(p, i)).join('')}
-    <div class="card row small"><span class="grow">들음 <b>${heard}/3</b> · 말함 <b>${spoke}/3</b></span><span class="muted">듣기 횟수는 설정에서</span></div>
+    <div class="card row small"><span class="grow">${rounds()}번 다 들은 문장 <b>${heard}/3</b></span><span class="muted">듣기 횟수는 설정에서</span></div>
     <button class="btn" data-act="engrave" ${L.saved ? 'disabled' : ''}>${ico('rune')}룬 각인하기</button>`, tabletHtml(p, label));
 }
 
@@ -767,12 +739,9 @@ function goQuest(id: string) {
     return;
   }
   if (id === 'speak') {
-    // 말하기 문제는 실버(2~3단계) 룬 전투에서 나옴. 없으면 오늘 배운 룬으로 말하기 연습
+    // 말해서 공격은 실버(2~3단계) 룬 전투에서 나옴
     if (due.some((r) => r.stage >= 2 && r.stage <= 3)) { leave(); startBattle(); return; }
-    const mine = [...runes.values()].sort((a, b) => b.learned_at - a.learned_at)[0];
-    if (!mine) { toast('룬을 하나 새기면 말하기 연습을 할 수 있어요'); return; }
-    leave(); runeDay = mine.day; screen = 'rune'; render(); window.scrollTo(0, 0);
-    toast('예문 옆 🎙를 눌러 따라 말해 보세요');
+    toast([...runes.values()].some((r) => r.stage >= 2) ? '실버 룬이 흐려지면 전투에서 말해서 공격이 나와요' : '말해서 공격은 룬이 실버 등급이 되면 전투에서 나와요');
     return;
   }
   if (id === 'apply') {
@@ -783,7 +752,7 @@ function goQuest(id: string) {
 
 /** 화면을 떠날 때: 소리·녹음 멈추고, 이미 푼 전투 결과는 저장 */
 function leave() {
-  stopListen(); stopTalk(); cancelRecording();
+  stopListen(); cancelRecording();
   if (screen === 'battle') commitBattle();
   learn = null; battle = null; boss = null; skip = null; runePractice = null;
 }
@@ -813,11 +782,6 @@ app.addEventListener('click', async (e) => {
     }
     case 'engrave': engrave(); break;
     case 'engraveNow': modal = 'engrave'; engrave(); break;
-    case 'talk': {
-      const p = byDay(screen === 'rune' ? runeDay : learn?.day ?? runeDay);
-      toggleTalk(Number(el.dataset.i), p.ex[Number(el.dataset.i)].en);
-      break;
-    }
     case 'quest': goQuest(el.dataset.q ?? ''); break;
     case 'sentence': {
       const p = byDay(screen === 'rune' ? runeDay : learn?.day ?? runeDay);
