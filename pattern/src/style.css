@@ -81,8 +81,9 @@ b.pt { background: var(--gold-l); border-radius: 4px; padding: 0 3px; font-weigh
 .dialog img { position: absolute; left: 6px; bottom: 4px; width: 82px; height: 108px; object-fit: contain; object-position: bottom; }
 .dialog .who { font-family: var(--label); font-weight: 700; font-size: 13px; color: var(--muted); }
 .dialog p { margin: 0; font-size: 15px; line-height: 1.5; }
-.quest { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 2px dashed var(--card2); font-size: 14.5px; }
+.quest { width: 100%; background: none; border: 0; border-top: 2px dashed var(--card2); text-align: left; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 2px dashed var(--card2); font-size: 14.5px; }
 .quest:first-of-type { border-top: 0; }
+.quest .go { font-family: var(--en); font-weight: 900; font-size: 20px; color: var(--muted); line-height: 1; }
 .quest .box { width: 20px; height: 20px; flex: none; border: 2px solid var(--ink); border-radius: 6px; display: grid; place-items: center; }
 .quest.done .box { background: var(--mint); }
 .quest .q { flex: 1; }

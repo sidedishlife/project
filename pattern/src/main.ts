@@ -591,7 +591,7 @@ function homeView() {
   const d = today();
   const quests = QUESTS.map((q) => {
     const n = Math.min(q.goal, q.progress(d, due)), done = d.claimed.includes(q.id) || n >= q.goal;
-    return `<div class="quest ${done ? 'done' : ''}"><span class="box">${done ? ico('check') : ''}</span><span class="q">${esc(q.label)}</span><em>${done ? '완료' : `${n}/${q.goal}`}</em></div>`;
+    return `<button class="quest ${done ? 'done' : ''}" data-act="quest" data-q="${q.id}"><span class="box">${done ? ico('check') : ''}</span><span class="q">${esc(q.label)}</span><em>${done ? '완료' : `${n}/${q.goal}`}</em>${done ? '' : '<span class="go">›</span>'}</button>`;
   }).join('');
   const startCh = chapterStart(runes);
   let main = '';
@@ -738,6 +738,38 @@ function render() {
   if (ans && typed !== undefined) { ans.value = typed; if (typedFocus) ans.focus(); }
 }
 
+/** 퀘스트를 누르면 그 퀘스트를 할 수 있는 화면으로. 지금 할 수 없으면 이유를 알려 줌 */
+function goQuest(id: string) {
+  const due = battleQueue(runes.values(), now());
+  const lock = learnLock(progress(), now());
+  if (id === 'learn') {
+    if (lock.ok) { leave(); startLearn(lock.day); return; }
+    toast(lock.why === 'battle' ? '먼저 잊음이를 물리쳐야 새 룬이 열려요' : lock.why === 'today' ? '오늘 새 룬은 다 배웠어요. 내일 만나요!' : lock.why === 'boss' ? '보스를 먼저 물리쳐야 다음 룬이 열려요' : '모든 룬을 모았어요!');
+    if (lock.why === 'battle') { leave(); startBattle(); }
+    return;
+  }
+  if (id === 'battle') {
+    if (due.length) { leave(); startBattle(); } else toast('지금은 싸울 잊음이가 없어요. 잊을 때쯤 나타나요');
+    return;
+  }
+  if (id === 'speak') {
+    // 말하기 문제는 실버(2~3단계) 룬 전투에서 나옴. 없으면 오늘 배운 룬으로 말하기 연습
+    if (due.some((r) => r.stage >= 2 && r.stage <= 3)) { leave(); startBattle(); return; }
+    const mine = [...runes.values()].sort((a, b) => b.learned_at - a.learned_at)[0];
+    if (!mine) { toast('룬을 하나 새기면 말하기 연습을 할 수 있어요'); return; }
+    leave(); runeDay = mine.day; screen = 'rune';
+    const p = byDay(mine.day), i = Math.floor(rnd() * 3);
+    runePractice = newRun({ kind: 'speak', day: p.day, ex: i, en: p.ex[i].en, ko: p.ex[i].ko });
+    onFinish = () => claimQuests(); // 말하기 횟수는 채점(judgeSpoken)에서 이미 셈
+    render(); window.scrollTo(0, 0);
+    return;
+  }
+  if (id === 'apply') {
+    if (due.some((r) => r.stage >= 4)) { leave(); startBattle(); return; }
+    toast([...runes.values()].some((r) => r.stage >= 4) ? '골드 룬이 흐려지면 전투에서 응용 주문이 나와요' : '응용 주문은 룬이 골드 등급이 되면 전투에서 나와요');
+  }
+}
+
 /** 화면을 떠날 때: 소리·녹음 멈추고, 이미 푼 전투 결과는 저장 */
 function leave() {
   stopListen(); cancelRecording();
@@ -769,6 +801,7 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'lnext': learnAct(act, el); break;
+    case 'quest': goQuest(el.dataset.q ?? ''); break;
     case 'sentence': {
       const p = byDay(screen === 'rune' ? runeDay : learn?.day ?? runeDay);
       toggleSentence(Number(el.dataset.i), p.ex[Number(el.dataset.i)].en);
