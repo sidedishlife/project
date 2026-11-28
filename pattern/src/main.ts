@@ -8,7 +8,7 @@ import { compare, hintOf, type SpeakResult } from '../../src/speak';
 import { levelOf } from '../../src/game';
 import { CHAPTERS, byDay, chapterOf, regionOf, markPattern, REGIONS, TOTAL } from './content';
 import {
-  tierOf, ALL_TIERS, monsterOf, monsterName, reviewQuestion, learnQuiz, bossQuiz, makeOrder, orderCorrect, speakGrade, applyGrade,
+  tierOf, ALL_TIERS, monsterOf, monsterName, reviewQuestion, bossQuiz, makeOrder, orderCorrect, speakGrade, applyGrade,
   battleQueue, dueRunes, learnLock, bossReady, chapterStart, currentChapter, nextDay, QUESTS, XP, emptyToday, QUESTION_LABEL, BOSS_PASS,
   type Rune, type Question, type Grade, type Today,
 } from './rules';
@@ -318,25 +318,42 @@ const howCard = (p: ReturnType<typeof byDay>) => `<div class="card how">
     <div class="hrow"><span class="hk">언제</span><span>${esc(p.use)}</span></div>
     <div class="hrow"><span class="hk warn">주의</span><span>${esc(p.note)}</span></div>
   </div>`;
+/** 예문 카드: ▶ 그 문장만 N번 듣기(다시 누르면 멈춤) · 🎙 따라 말하기(그 자리에서 점수) */
 const exampleCard = (p: ReturnType<typeof byDay>, i: number) => {
   const e = p.ex[i], playing = listen.cur === i, n = Math.min(listen.heard[i] ?? 0, rounds());
-  return `<div class="card spell ${playing ? 'now' : ''}"><button class="play ${playing ? 'on' : ''}" data-act="sentence" data-i="${i}" aria-label="${playing ? '멈춤' : `이 문장 ${rounds()}번 듣기`}">${playing ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : ico('play')}</button>
-    <div class="grow"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="ko">${esc(e.ko)}</div>
-      <div class="lc"><div class="bar mint"><i style="width:${Math.round((n / rounds()) * 100)}%"></i></div><span>${n} / ${rounds()}</span></div></div></div>`;
+  const rec = talk.rec === i, busyHere = talk.busy === i, res = talk.res[i];
+  const ok = res ? speakGrade(res.score) !== 'again' : false;
+  return `<div class="card spell ${playing || rec ? 'now' : ''}">
+    <div class="srow"><div class="grow"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="ko">${esc(e.ko)}</div></div></div>
+    <div class="sctl">
+      <button class="play ${playing ? 'on' : ''}" data-act="sentence" data-i="${i}" aria-label="${playing ? '멈춤' : `이 문장 ${rounds()}번 듣기`}">${playing ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : ico('play')}</button>
+      <div class="lc grow"><div class="bar mint"><i style="width:${Math.round((n / rounds()) * 100)}%"></i></div><span>${n === rounds() ? '✓ ' : ''}${n} / ${rounds()}</span></div>
+      <button class="talk ${rec ? 'rec' : ''} ${ok ? 'ok' : ''}" data-act="talk" data-i="${i}" ${busyHere ? 'disabled' : ''} aria-label="${rec ? '말하기 끝' : '따라 말하기'}">${busyHere ? '<span class="spin sm"></span>' : ico(rec ? 'stop' : 'mic')}</button>
+    </div>
+    ${rec ? '<div class="small muted">말하고 나서 ■를 누르세요</div>' : ''}
+    ${res ? `<div class="said ${ok ? 'ok' : 'ng'}"><span class="score">${res.score}점</span><span class="heard">${res.marks.map((m) => (m.ok ? esc(m.w) : `<span class="x">${esc(m.w)}</span>`)).join(' ')}</span></div>` : ''}
+  </div>`;
 };
 
-// ───────── 새 룬 각인: 소개 → 듣기 → 말하기 → 시험
-interface LearnSt { day: number; step: number; speak: Run | null; quiz: Run[]; qi: number; saved: boolean }
+// ───────── 새 룬 각인: 한 화면에서 위에서 아래로 (석판 → 설명 → 예문 듣고 따라 말하기 → 각인)
+interface LearnSt { day: number; done: boolean; saved: boolean }
 let learn: LearnSt | null = null;
 let loopToken = 0;
 const rounds = () => st.listenRounds || 20;
 /** 듣기: 문장마다 ▶를 누르면 그 문장만 설정 횟수(기본 20번) 반복. 다시 누르면 멈추고, 다음에 누르면 이어서 */
 const listen = { ctx: '', heard: [0, 0, 0], cur: -1 };
-function listenCtx(ctx: string) { if (listen.ctx !== ctx) { stopListen(); listen.ctx = ctx; listen.heard = [0, 0, 0]; } }
+/** 따라 말하기: 문장마다 녹음 → 받아쓰기 → 단어 단위 비교 */
+const talk = { rec: -1, busy: -1, res: [null, null, null] as (SpeakResult | null)[] };
+function listenCtx(ctx: string) {
+  if (listen.ctx === ctx) return;
+  stopListen(); stopTalk();
+  listen.ctx = ctx; listen.heard = [0, 0, 0]; talk.res = [null, null, null];
+}
 function stopListen() { loopToken++; stopAudio(); listen.cur = -1; }
+function stopTalk() { if (talk.rec >= 0) cancelRecording(); talk.rec = -1; }
 async function toggleSentence(i: number, text: string) {
   if (listen.cur === i) { stopListen(); render(); return; }
-  stopListen();
+  stopListen(); stopTalk();
   if (listen.heard[i] >= rounds()) listen.heard[i] = 0; // 다 들은 문장을 다시 누르면 처음부터
   const token = ++loopToken;
   listen.cur = i; unlockAudio(); render();
@@ -354,80 +371,72 @@ async function toggleSentence(i: number, text: string) {
     if (token === loopToken) { listen.cur = -1; render(); }
   }
 }
+async function toggleTalk(i: number, en: string) {
+  if (talk.busy >= 0) return;
+  if (talk.rec === i) {
+    talk.rec = -1; talk.busy = i; render();
+    try {
+      const heard = await stopAndTranscribe('en');
+      const r = compare(en, heard);
+      talk.res[i] = r;
+      if (speakGrade(r.score) !== 'again') { today().spoken++; claimQuests(); }
+    } catch (e) { toast(errMsg(e)); } finally { talk.busy = -1; render(); }
+    return;
+  }
+  stopListen(); stopTalk();
+  if (!recordingSupported()) { toast('이 브라우저는 녹음을 못 해요'); return; }
+  try {
+    unlockAudio();
+    await startRecording(15_000, () => toggleTalk(i, en));
+    talk.rec = i; render();
+  } catch (e) { toast(errMsg(e)); }
+}
 function startLearn(day: number) {
-  learn = { day, step: 0, speak: null, quiz: [], qi: 0, saved: false };
+  learn = { day, done: false, saved: false };
   listenCtx(`learn-${day}`);
   byDay(day).ex.forEach((e) => prefetchVoice(e.en));
   screen = 'learn'; render(); window.scrollTo(0, 0);
 }
 async function finishLearn() {
   if (!learn || learn.saved) return;
+  stopListen(); stopTalk();
   learn.saved = true;
   try {
     const rune = await papi.learn(learn.day);
     runes.set(rune.day, rune);
     today().learned++;
+    learn.done = true;
     gain(XP.learn);
     modal = modal || 'learned';
   } catch (e) { learn.saved = false; toast(errMsg(e)); }
-  render();
+  render(); window.scrollTo(0, 0);
+}
+/** 룬 각인하기: 다 안 들었으면 한 번 확인 */
+function engrave() {
+  const heard = listen.heard.filter((n) => n >= rounds()).length;
+  if (heard < 3 && modal !== 'engrave') { modal = 'engrave'; render(); return; }
+  modal = '';
+  finishLearn();
 }
 function learnView() {
   if (!learn) return homeView();
   const p = byDay(learn.day), L = learn, rg = regionOf(p.chapter);
-  const names = ['소개', '듣기', '말하기', '시험'];
-  const steps = `<div class="steps4">${names.map((n, i) => `<span class="${i < L.step ? 'done' : i === L.step ? 'on' : ''}">${n}</span>`).join('')}</div>`;
-  const top = `<div class="topbar">${backBtn()}${steps}</div>`;
+  const top = `<div class="topbar">${backBtn()}<div class="chip"><span class="grow">룬 각인</span><span class="num">DAY ${p.day}</span></div></div>`;
   const label = `DAY ${p.day} · ${rg.name}`;
-  if (L.step === 0) {
-    return layout(rg.bg, top, `
-      ${howCard(p)}
-      <div class="card dialog"><img src="${art(rg.npc)}" alt=""><span class="who">${esc(rg.npcName)}</span>
-        <p>빈칸(~)에 단어를 바꿔 끼우면 수많은 주문이 돼. 이제 주문 3개를 귀에 익혀 보자!</p></div>
-      <button class="btn mint" data-act="lnext">${ico('play')}주문 들으러 가기</button>`, tabletHtml(p, label));
+  if (L.done) {
+    return layout(rg.bg, top, `<div class="card" style="text-align:center"><img src="${art('pe-hero-cast')}" alt="" style="height:180px;margin:0 auto">
+        <div class="ttl" style="justify-content:center">룬 각인 완료!</div>
+        <p style="margin:0">10분 뒤 첫 전투에서 다시 만나요.<br>잊을 때쯤 잊음이가 이 룬을 노리러 와요.</p></div>
+      <button class="btn" data-act="home">${ico('castle')}마을로</button>`, tabletHtml(p, label));
   }
-  if (L.step === 1) {
-    return layout(rg.bg, top, `
-      <div class="card small">문장마다 ▶를 누르면 그 문장을 <b>${rounds()}번</b> 이어서 들려줘요. 다시 누르면 멈추고, 또 누르면 이어서 들어요. 들으면서 소리 내 따라 해 보세요.</div>
-      ${p.ex.map((_, i) => exampleCard(p, i)).join('')}
-      <button class="btn mint" data-act="lnext">${ico('mic')}다음: 따라 말하기</button>
-      <div class="small muted" style="text-align:center">횟수는 설정에서 바꿀 수 있어요</div>`, tabletHtml(p, label));
-  }
-  if (L.step === 2 && L.speak) {
-    return layout(rg.bg, top, `${questionCard(L.speak, '따라 말하기')}
-      ${L.speak.done ? `<button class="btn" data-act="lnext">다음: 시험 보기</button>` : `<button class="link" data-act="lnext">이번엔 건너뛰기</button>`}`, tabletHtml(p, label, false));
-  }
-  if (L.step === 3) {
-    const run = L.quiz[L.qi];
-    return layout(rg.bg, top, `<div class="small muted" style="text-align:center">시험 ${L.qi + 1} / ${L.quiz.length}</div>${questionCard(run)}
-      ${run.done ? `<button class="btn" data-act="lnext">${L.qi + 1 < L.quiz.length ? '다음 문제' : '룬 각인하기'}</button>` : ''}`, tabletHtml(p, label, false));
-  }
-  const good = L.quiz.filter((r) => r.grade === 'good').length;
-  return layout(rg.bg, top, `<div class="card" style="text-align:center"><img src="${art('pe-hero-cast')}" alt="" style="height:180px;margin:0 auto">
-      <div class="ttl" style="justify-content:center">룬 각인 완료!</div>
-      <p style="margin:0">시험 ${good} / ${L.quiz.length} · 10분 뒤 첫 전투에서 다시 만나요.<br>잊을 때쯤 잊음이가 이 룬을 노리러 와요.</p></div>
-    <button class="btn" data-act="home">${ico('castle')}마을로</button>`, tabletHtml(p, label, false));
-}
-function learnAct(act: string, el: HTMLElement) {
-  if (!learn) return;
-  const L = learn, p = byDay(L.day);
-  if (act !== 'lnext') return;
-  stopListen();
-  if (L.step === 0) { L.step = 1; render(); window.scrollTo(0, 0); return; }
-  if (L.step === 1) {
-    L.step = 2;
-    const ex = p.ex[0];
-    L.speak = newRun({ kind: 'speak', day: L.day, ex: 0, en: ex.en, ko: ex.ko });
-    onFinish = () => {};
-  } else if (L.step === 2) {
-    L.step = 3; L.quiz = learnQuiz(L.day, rnd).map(newRun); L.qi = 0;
-    onFinish = () => {};
-    if (L.quiz[0].q.kind === 'listen') say(L.quiz[0].q.en);
-  } else if (L.step === 3) {
-    if (L.qi + 1 < L.quiz.length) { L.qi++; const q = L.quiz[L.qi].q; if (q.kind === 'listen') say(q.en); }
-    else { L.step = 4; finishLearn(); }
-  }
-  render(); window.scrollTo(0, 0);
+  const heard = listen.heard.filter((n) => n >= rounds()).length, spoke = talk.res.filter((r) => r && speakGrade(r.score) !== 'again').length;
+  return layout(rg.bg, top, `
+    ${howCard(p)}
+    <div class="ttl" style="margin:6px 0 0">예문 3개 · 듣고 따라 말하기</div>
+    <div class="small muted" style="margin-top:-8px">▶ 그 문장을 ${rounds()}번 이어서 들려줘요 (다시 누르면 멈춤) · 🎙 따라 말하고 ■를 누르면 점수가 나와요</div>
+    ${p.ex.map((_, i) => exampleCard(p, i)).join('')}
+    <div class="card row small"><span class="grow">들음 <b>${heard}/3</b> · 말함 <b>${spoke}/3</b></span><span class="muted">듣기 횟수는 설정에서</span></div>
+    <button class="btn" data-act="engrave" ${L.saved ? 'disabled' : ''}>${ico('rune')}룬 각인하기</button>`, tabletHtml(p, label));
 }
 
 // ───────── 전투 (복습)
@@ -664,7 +673,6 @@ function runeView() {
   return layout(rg.bg, top, `<div class="card row"><span class="grow">${starsOf(r.stage)}</span><span class="small">${wait}</span></div>
     ${howCard(p)}
     ${p.ex.map((_, i) => exampleCard(p, i)).join('')}
-    ${runePractice ? questionCard(runePractice, '연습 (기록 안 남음)') : `<button class="btn mint" data-act="practice">${ico('mic')}말하기 연습</button>`}
     <div class="small muted" style="text-align:center">복습 ${r.reviews}번 · 잊은 횟수 ${r.lapses}번</div>`, tabletHtml(p, rg.name));
 }
 function when(ms: number) {
@@ -701,6 +709,12 @@ function loginView() {
 function modalView() {
   if (modal === 'levelup') return `<div class="modal" data-act="closemodal"><div class="card"><img class="hero" src="${art('pe-hero-cast')}" alt=""><div class="ttl" style="justify-content:center">레벨 업!</div><div class="big-n">LV ${level().lv}</div><button class="btn" data-act="closemodal">좋아!</button></div></div>`;
   if (modal === 'learned') return `<div class="modal" data-act="closemodal"><div class="card"><img class="hero" src="${art('pe-face-happy')}" alt=""><div class="ttl" style="justify-content:center">새 룬 획득!</div><p style="margin:0"><b style="font-family:var(--en);font-size:19px">${esc(byDay(learn?.day ?? 1).p)}</b><br><span class="small muted">도감에 새싹 룬으로 들어갔어요</span></p><button class="btn" data-act="closemodal">확인</button></div></div>`;
+  if (modal === 'engrave') {
+    const heard = listen.heard.filter((n) => n >= rounds()).length;
+    return `<div class="modal"><div class="card"><img class="hero" src="${art('pe-face-wow')}" alt=""><div class="ttl" style="justify-content:center">아직 덜 들은 문장이 있어요</div>
+      <p style="margin:0">${rounds()}번 다 들은 문장 <b>${heard} / 3</b><br><span class="small muted">충분히 들을수록 오래 기억해요. 그래도 지금 각인할까요?</span></p>
+      <div class="btn-row"><button class="btn sm plain" data-act="closemodal">더 들을게요</button><button class="btn sm" data-act="engraveNow">각인하기</button></div></div></div>`;
+  }
   if (modal === 'battleEnd' && battle) {
     const b = battle, won = b.results.filter((r) => r.grade === 'good').length, lost = b.results.filter((r) => r.grade !== 'good').length, xp = b.results.reduce((n, r) => n + r.xp, 0);
     return `<div class="modal"><div class="card"><img class="hero" src="${art(lost ? 'pe-face-wow' : 'pe-hero-cast')}" alt=""><div class="ttl" style="justify-content:center">전투 끝!</div>
@@ -757,11 +771,8 @@ function goQuest(id: string) {
     if (due.some((r) => r.stage >= 2 && r.stage <= 3)) { leave(); startBattle(); return; }
     const mine = [...runes.values()].sort((a, b) => b.learned_at - a.learned_at)[0];
     if (!mine) { toast('룬을 하나 새기면 말하기 연습을 할 수 있어요'); return; }
-    leave(); runeDay = mine.day; screen = 'rune';
-    const p = byDay(mine.day), i = Math.floor(rnd() * 3);
-    runePractice = newRun({ kind: 'speak', day: p.day, ex: i, en: p.ex[i].en, ko: p.ex[i].ko });
-    onFinish = () => claimQuests(); // 말하기 횟수는 채점(judgeSpoken)에서 이미 셈
-    render(); window.scrollTo(0, 0);
+    leave(); runeDay = mine.day; screen = 'rune'; render(); window.scrollTo(0, 0);
+    toast('예문 옆 🎙를 눌러 따라 말해 보세요');
     return;
   }
   if (id === 'apply') {
@@ -772,7 +783,7 @@ function goQuest(id: string) {
 
 /** 화면을 떠날 때: 소리·녹음 멈추고, 이미 푼 전투 결과는 저장 */
 function leave() {
-  stopListen(); cancelRecording();
+  stopListen(); stopTalk(); cancelRecording();
   if (screen === 'battle') commitBattle();
   learn = null; battle = null; boss = null; skip = null; runePractice = null;
 }
@@ -789,7 +800,7 @@ app.addEventListener('click', async (e) => {
   const act = el.dataset.act!;
   if (act === 'closemodal') { if (e.target === el || el.tagName === 'BUTTON') { modal = ''; render(); } return; }
   // 지금 화면의 문제 카드
-  const run = screen === 'battle' ? battle?.run : screen === 'boss' ? boss?.runs[boss.i] : screen === 'skip' ? skip?.runs[skip.i] : screen === 'rune' ? runePractice : screen === 'learn' && learn ? (learn.step === 2 ? learn.speak : learn.step === 3 ? learn.quiz[learn.qi] : null) : null;
+  const run = screen === 'battle' ? battle?.run : screen === 'boss' ? boss?.runs[boss.i] : screen === 'skip' ? skip?.runs[skip.i] : screen === 'rune' ? runePractice : null;
   if (run && handleQuestion(run, act, el)) return;
   switch (act) {
     case 'tab': leave(); screen = el.dataset.t as Screen; if (screen === 'dex') dexChapter = 0; render(); window.scrollTo(0, 0); break;
@@ -800,7 +811,13 @@ app.addEventListener('click', async (e) => {
       if (lock.ok) { if (!st.seenIntro) { st.seenIntro = true; saveState(); } startLearn(lock.day); } else { screen = 'learn'; learn = null; render(); }
       break;
     }
-    case 'lnext': learnAct(act, el); break;
+    case 'engrave': engrave(); break;
+    case 'engraveNow': modal = 'engrave'; engrave(); break;
+    case 'talk': {
+      const p = byDay(screen === 'rune' ? runeDay : learn?.day ?? runeDay);
+      toggleTalk(Number(el.dataset.i), p.ex[Number(el.dataset.i)].en);
+      break;
+    }
     case 'quest': goQuest(el.dataset.q ?? ''); break;
     case 'sentence': {
       const p = byDay(screen === 'rune' ? runeDay : learn?.day ?? runeDay);
