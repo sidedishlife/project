@@ -310,21 +310,53 @@ function layout(bg: string, top: string, sheet: string, floater = '') {
     <section class="sheet ${floater ? 'under-float' : ''}">${sheet}</section>`;
 }
 const backBtn = (act = 'home', label = '마을로', extra = '') => `<button class="iconbtn" data-act="${act}" ${extra} aria-label="${label}">${ico('back')}</button>`;
-const tabletHtml = (p: ReturnType<typeof byDay>, label: string, tip: boolean) =>
-  `<div class="tablet"><div class="d">${esc(label)}</div><div class="p">${esc(p.p)}</div><div class="m">${esc(p.m)}</div>${tip ? `<div class="tip">${esc(p.tip)}</div>` : ''}</div>`;
-const exampleCard = (p: ReturnType<typeof byDay>, i: number, act: string, playing: boolean) => {
-  const e = p.ex[i];
-  return `<div class="card spell ${playing ? 'now' : ''}"><button class="play ${playing ? 'on' : ''}" data-act="${act}" data-i="${i}" aria-label="이 문장 듣기">${playing ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>' : ico('play')}</button>
-    <div class="grow"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="ko">${esc(e.ko)}</div></div></div>`;
+const tabletHtml = (p: ReturnType<typeof byDay>, label: string, _tip = false) =>
+  `<div class="tablet"><div class="d">${esc(label)}</div><div class="p">${esc(p.p)}</div><div class="m">${esc(p.m)}</div></div>`;
+/** 패턴 설명: 구조 · 언제 쓰나 · 주의·비교 */
+const howCard = (p: ReturnType<typeof byDay>) => `<div class="card how">
+    <div class="form">${esc(p.form)}</div>
+    <div class="hrow"><span class="hk">언제</span><span>${esc(p.use)}</span></div>
+    <div class="hrow"><span class="hk warn">주의</span><span>${esc(p.note)}</span></div>
+  </div>`;
+const exampleCard = (p: ReturnType<typeof byDay>, i: number) => {
+  const e = p.ex[i], playing = listen.cur === i, n = Math.min(listen.heard[i] ?? 0, rounds());
+  return `<div class="card spell ${playing ? 'now' : ''}"><button class="play ${playing ? 'on' : ''}" data-act="sentence" data-i="${i}" aria-label="${playing ? '멈춤' : `이 문장 ${rounds()}번 듣기`}">${playing ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : ico('play')}</button>
+    <div class="grow"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="ko">${esc(e.ko)}</div>
+      <div class="lc"><div class="bar mint"><i style="width:${Math.round((n / rounds()) * 100)}%"></i></div><span>${n} / ${rounds()}</span></div></div></div>`;
 };
 
 // ───────── 새 룬 각인: 소개 → 듣기 → 말하기 → 시험
-interface LearnSt { day: number; step: number; round: number; cur: number; playing: boolean; speak: Run | null; quiz: Run[]; qi: number; saved: boolean }
+interface LearnSt { day: number; step: number; speak: Run | null; quiz: Run[]; qi: number; saved: boolean }
 let learn: LearnSt | null = null;
 let loopToken = 0;
 const rounds = () => st.listenRounds || 20;
+/** 듣기: 문장마다 ▶를 누르면 그 문장만 설정 횟수(기본 20번) 반복. 다시 누르면 멈추고, 다음에 누르면 이어서 */
+const listen = { ctx: '', heard: [0, 0, 0], cur: -1 };
+function listenCtx(ctx: string) { if (listen.ctx !== ctx) { stopListen(); listen.ctx = ctx; listen.heard = [0, 0, 0]; } }
+function stopListen() { loopToken++; stopAudio(); listen.cur = -1; }
+async function toggleSentence(i: number, text: string) {
+  if (listen.cur === i) { stopListen(); render(); return; }
+  stopListen();
+  if (listen.heard[i] >= rounds()) listen.heard[i] = 0; // 다 들은 문장을 다시 누르면 처음부터
+  const token = ++loopToken;
+  listen.cur = i; unlockAudio(); render();
+  try {
+    while (listen.heard[i] < rounds()) {
+      const n = await playTimes(text, 1);
+      if (token !== loopToken || n < 1) return;
+      listen.heard[i]++; render();
+      if (listen.heard[i] < rounds()) await new Promise((r) => setTimeout(r, 600));
+      if (token !== loopToken) return;
+    }
+  } catch (e) {
+    if (!/Abort/.test(errMsg(e))) toast(errMsg(e));
+  } finally {
+    if (token === loopToken) { listen.cur = -1; render(); }
+  }
+}
 function startLearn(day: number) {
-  learn = { day, step: 0, round: 0, cur: -1, playing: false, speak: null, quiz: [], qi: 0, saved: false };
+  learn = { day, step: 0, speak: null, quiz: [], qi: 0, saved: false };
+  listenCtx(`learn-${day}`);
   byDay(day).ex.forEach((e) => prefetchVoice(e.en));
   screen = 'learn'; render(); window.scrollTo(0, 0);
 }
@@ -340,33 +372,6 @@ async function finishLearn() {
   } catch (e) { learn.saved = false; toast(errMsg(e)); }
   render();
 }
-/** 전체 듣기: 세 문장을 차례로 한 번씩 = 1회. 설정한 횟수(기본 20회)만큼 반복. 멈추면 그 자리에서 이어 듣기 */
-async function listenLoop() {
-  const L = learn;
-  if (!L) return;
-  const p = byDay(L.day), token = ++loopToken;
-  unlockAudio();
-  L.playing = true; render();
-  try {
-    while (L.round < rounds()) {
-      for (let i = Math.max(0, L.cur); i < 3; i++) {
-        if (token !== loopToken) return;
-        L.cur = i; render();
-        const n = await playTimes(p.ex[i].en, 1);
-        if (token !== loopToken || n < 1) return;
-        await new Promise((r) => setTimeout(r, 450));
-      }
-      L.cur = -1; L.round++; render();
-    }
-    toast(`${rounds()}회 듣기를 끝냈어요! 이제 따라 말해 봐요`);
-  } catch (e) {
-    if (!/Abort/.test(errMsg(e))) toast(errMsg(e));
-  } finally {
-    if (token === loopToken) { L.playing = false; render(); }
-  }
-}
-function pauseLoop() { loopToken++; stopAudio(); if (learn) { learn.playing = false; render(); } }
-
 function learnView() {
   if (!learn) return homeView();
   const p = byDay(learn.day), L = learn, rg = regionOf(p.chapter);
@@ -376,21 +381,17 @@ function learnView() {
   const label = `DAY ${p.day} · ${rg.name}`;
   if (L.step === 0) {
     return layout(rg.bg, top, `
+      ${howCard(p)}
       <div class="card dialog"><img src="${art(rg.npc)}" alt=""><span class="who">${esc(rg.npcName)}</span>
-        <p>오늘의 룬이야. 빈칸(~)에 단어를 바꿔 끼우면 수많은 주문이 돼. 먼저 주문 3개를 귀에 익혀 보자!</p></div>
-      <button class="btn mint" data-act="lnext">${ico('play')}주문 들으러 가기</button>`, tabletHtml(p, label, true));
+        <p>빈칸(~)에 단어를 바꿔 끼우면 수많은 주문이 돼. 이제 주문 3개를 귀에 익혀 보자!</p></div>
+      <button class="btn mint" data-act="lnext">${ico('play')}주문 들으러 가기</button>`, tabletHtml(p, label));
   }
   if (L.step === 1) {
-    const pct = Math.round((L.round / rounds()) * 100);
     return layout(rg.bg, top, `
-      <div class="card loop">
-        <button class="big ${L.playing ? 'pause' : ''}" data-act="${L.playing ? 'lpause' : 'lloop'}" aria-label="${L.playing ? '멈춤' : '전체 듣기'}">${L.playing ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : ico('play')}</button>
-        <div class="info"><div class="top"><b>전체 듣기</b><span class="cnt">${Math.min(L.round, rounds())} <span>/ ${rounds()}회</span></span></div>
-          <div class="bar mint"><i style="width:${pct}%"></i></div>
-          <span class="small muted">세 문장을 차례로 1회씩 · 반복 횟수와 속도는 설정에서</span></div>
-      </div>
-      ${p.ex.map((_, i) => exampleCard(p, i, 'lplay', L.playing && L.cur === i)).join('')}
-      <button class="btn mint" data-act="lnext">${ico('mic')}다음: 따라 말하기</button>`, tabletHtml(p, label, false));
+      <div class="card small">문장마다 ▶를 누르면 그 문장을 <b>${rounds()}번</b> 이어서 들려줘요. 다시 누르면 멈추고, 또 누르면 이어서 들어요. 들으면서 소리 내 따라 해 보세요.</div>
+      ${p.ex.map((_, i) => exampleCard(p, i)).join('')}
+      <button class="btn mint" data-act="lnext">${ico('mic')}다음: 따라 말하기</button>
+      <div class="small muted" style="text-align:center">횟수는 설정에서 바꿀 수 있어요</div>`, tabletHtml(p, label));
   }
   if (L.step === 2 && L.speak) {
     return layout(rg.bg, top, `${questionCard(L.speak, '따라 말하기')}
@@ -410,12 +411,9 @@ function learnView() {
 function learnAct(act: string, el: HTMLElement) {
   if (!learn) return;
   const L = learn, p = byDay(L.day);
-  if (act === 'lloop') { listenLoop(); return; }
-  if (act === 'lpause') { pauseLoop(); return; }
-  if (act === 'lplay') { pauseLoop(); say(p.ex[Number(el.dataset.i)].en); return; }
   if (act !== 'lnext') return;
-  pauseLoop();
-  if (L.step === 0) { L.step = 1; render(); window.scrollTo(0, 0); listenLoop(); return; }
+  stopListen();
+  if (L.step === 0) { L.step = 1; render(); window.scrollTo(0, 0); return; }
   if (L.step === 1) {
     L.step = 2;
     const ex = p.ex[0];
@@ -660,12 +658,14 @@ let runePractice: Run | null = null;
 function runeView() {
   const p = byDay(runeDay), r = runes.get(runeDay), rg = regionOf(p.chapter);
   const top = `<div class="topbar">${backBtn('tab', '도감으로', 'data-t="dex"')}<div class="chip"><span class="grow">DAY ${p.day}</span>${r ? `<span class="tag" style="background:${tierOf(r.stage).color};font-size:12px">${tierOf(r.stage).name}</span>` : ''}</div></div>`;
-  if (!r) return layout(rg.bg, top, `<div class="card">아직 새기지 않은 룬이에요. 순서가 되면 마을에서 각인할 수 있어요.</div>`, tabletHtml(p, rg.name, true));
+  if (!r) return layout(rg.bg, top, `<div class="card">아직 새기지 않은 룬이에요. 순서가 되면 마을에서 각인할 수 있어요.</div>${howCard(p)}`, tabletHtml(p, rg.name));
   const wait = r.due <= now() ? '지금 잊음이가 노리는 중!' : `다음 전투: ${when(r.due)}`;
+  listenCtx(`rune-${p.day}`);
   return layout(rg.bg, top, `<div class="card row"><span class="grow">${starsOf(r.stage)}</span><span class="small">${wait}</span></div>
-    ${p.ex.map((_, i) => exampleCard(p, i, 'rplay', false)).join('')}
+    ${howCard(p)}
+    ${p.ex.map((_, i) => exampleCard(p, i)).join('')}
     ${runePractice ? questionCard(runePractice, '연습 (기록 안 남음)') : `<button class="btn mint" data-act="practice">${ico('mic')}말하기 연습</button>`}
-    <div class="small muted" style="text-align:center">복습 ${r.reviews}번 · 잊은 횟수 ${r.lapses}번</div>`, tabletHtml(p, rg.name, true));
+    <div class="small muted" style="text-align:center">복습 ${r.reviews}번 · 잊은 횟수 ${r.lapses}번</div>`, tabletHtml(p, rg.name));
 }
 function when(ms: number) {
   const m = Math.round((ms - now()) / 60000);
@@ -681,8 +681,8 @@ function settingsView() {
   return layout(rg.bg, top, `
     <div class="card"><div class="ttl">하루 새 룬</div><div class="seg">${[1, 2, 3].map((n) => `<button class="${st.perDay === n ? 'on' : ''}" data-act="perday" data-n="${n}">${n}개</button>`).join('')}</div>
       <p class="small muted" style="margin:8px 0 0">1개면 100일 과정이에요. 늘리면 빨리 끝나지만 전투(복습)도 그만큼 늘어나요.</p></div>
-    <div class="card"><div class="ttl">듣기 반복 횟수</div><div class="seg">${[5, 10, 20, 30].map((n) => `<button class="${rounds() === n ? 'on' : ''}" data-act="rounds" data-n="${n}">${n}회</button>`).join('')}</div>
-      <p class="small muted" style="margin:8px 0 0">룬 각인의 '전체 듣기' 횟수예요. 세 문장을 한 번씩 듣는 게 1회예요. 20회는 3~4분쯤 걸려요.</p></div>
+    <div class="card"><div class="ttl">문장당 듣기 횟수</div><div class="seg">${[5, 10, 20, 30].map((n) => `<button class="${rounds() === n ? 'on' : ''}" data-act="rounds" data-n="${n}">${n}회</button>`).join('')}</div>
+      <p class="small muted" style="margin:8px 0 0">예문의 ▶를 한 번 누르면 그 문장을 이 횟수만큼 이어서 들려줘요. 20번은 한 문장에 1분쯤 걸려요.</p></div>
     <div class="card"><div class="ttl">영어 속도</div><div class="seg">${[0.85, 1, 1.15].map((n) => `<button class="${Math.abs(getRate() - n) < 0.01 ? 'on' : ''}" data-act="rate" data-n="${n}">${n === 0.85 ? '느리게' : n === 1 ? '보통' : '조금 빠르게'}</button>`).join('')}</div></div>
     <div class="card"><div class="ttl">모험가</div><p class="small" style="margin:0 0 10px">${esc(me?.name ?? '')} · LV ${level().lv} · 경험치 ${stats.xp} · 최고 콤보 ${st.bestCombo}<br>1탄 "영어 모험"과 같은 계정·레벨을 써요.</p>
       <div class="btn-row"><a class="btn sm plain" href="../" style="text-decoration:none">1탄 열기</a><button class="btn sm plain" data-act="logout">로그아웃</button></div></div>`);
@@ -740,7 +740,7 @@ function render() {
 
 /** 화면을 떠날 때: 소리·녹음 멈추고, 이미 푼 전투 결과는 저장 */
 function leave() {
-  pauseLoop(); stopAudio(); cancelRecording();
+  stopListen(); cancelRecording();
   if (screen === 'battle') commitBattle();
   learn = null; battle = null; boss = null; skip = null; runePractice = null;
 }
@@ -768,7 +768,12 @@ app.addEventListener('click', async (e) => {
       if (lock.ok) { if (!st.seenIntro) { st.seenIntro = true; saveState(); } startLearn(lock.day); } else { screen = 'learn'; learn = null; render(); }
       break;
     }
-    case 'lplay': case 'lnext': case 'lloop': case 'lpause': learnAct(act, el); break;
+    case 'lnext': learnAct(act, el); break;
+    case 'sentence': {
+      const p = byDay(screen === 'rune' ? runeDay : learn?.day ?? runeDay);
+      toggleSentence(Number(el.dataset.i), p.ex[Number(el.dataset.i)].en);
+      break;
+    }
     case 'battle': if (!st.seenIntro) { st.seenIntro = true; saveState(); } leave(); startBattle(); break;
     case 'bnext': nextBattle(); break;
     case 'endbattle': modal = ''; battle = null; screen = 'home'; claimQuests(); render(); break;
@@ -779,7 +784,6 @@ app.addEventListener('click', async (e) => {
     case 'skipstop': if (skip) { skip.runs = skip.runs.slice(0, skip.i); skip.i = Math.max(0, skip.runs.length - 1); skipNext(); } break;
     case 'dexch': dexChapter = Number(el.dataset.c); render(); break;
     case 'open': leave(); runeDay = Number(el.dataset.d); screen = 'rune'; render(); window.scrollTo(0, 0); break;
-    case 'rplay': say(byDay(runeDay).ex[Number(el.dataset.i)].en); break;
     case 'practice': {
       const p = byDay(runeDay), i = Math.floor(rnd() * 3);
       runePractice = newRun({ kind: 'speak', day: p.day, ex: i, en: p.ex[i].en, ko: p.ex[i].ko });

@@ -3,7 +3,7 @@ import raw from '../data/patterns.json';
 
 export type Scene = 'L' | 'W';
 export interface Example { en: string; ko: string; scene: Scene }
-export interface Pattern { day: number; chapter: number; p: string; m: string; tip: string; ex: Example[] }
+export interface Pattern { day: number; chapter: number; p: string; m: string; tip: string; form: string; use: string; note: string; ex: Example[] }
 export interface Chapter { no: number; title: string; days: number[] }
 
 export const PATTERNS: Pattern[] = [];
@@ -11,7 +11,7 @@ export const CHAPTERS: Chapter[] = [];
 for (const c of (raw as any).chapters) {
   CHAPTERS.push({ no: c.no, title: c.title, days: c.patterns.map((p: any) => p.day) });
   for (const p of c.patterns) {
-    PATTERNS.push({ day: p.day, chapter: c.no, p: p.p, m: p.m, tip: p.tip, ex: p.ex.map(([en, ko, scene]: string[]) => ({ en, ko, scene: scene as Scene })) });
+    PATTERNS.push({ day: p.day, chapter: c.no, p: p.p, m: p.m, tip: p.tip, form: p.form, use: p.use, note: p.note, ex: p.ex.map(([en, ko, scene]: string[]) => ({ en, ko, scene: scene as Scene })) });
   }
 }
 export const byDay = (day: number) => PATTERNS[day - 1];
