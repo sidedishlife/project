@@ -240,6 +240,7 @@ b.pt { background: var(--gold-l); border-radius: 4px; padding: 0 3px; font-weigh
 @keyframes sp { to { transform: rotate(360deg); } }
 .field { display: flex; flex-direction: column; gap: 4px; text-align: left; font-family: var(--label); font-weight: 700; font-size: 14px; }
 .field input { background: #fff; border: var(--line); border-radius: 12px; padding: 11px 12px; color: var(--ink); }
+.select { background: #fff; border: var(--line); border-radius: 12px; padding: 10px 12px; color: var(--ink); font-family: var(--label); font-weight: 700; font-size: 16px; }
 .seg { display: flex; gap: 6px; }
 .seg button { flex: 1; min-height: 44px; font-family: var(--label); font-weight: 700; font-size: 15px; background: #fff; border: 2.5px solid var(--ink); border-radius: 11px; padding: 6px 0; }
 .seg button.on { background: var(--gold); }

@@ -2,6 +2,7 @@
 // 주소: https://<project>.supabase.co/functions/v1/pattern/<경로>
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { patternSchedule, firstDue, INTERVALS, type Grade } from '../api/srs.ts';
+import { initPush, sendPush, type Sub } from '../api/push.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
@@ -89,6 +90,37 @@ const CHECK = {
   propertyOrdering: ['grammar_ok', 'meaning_ok', 'corrected', 'comment_ko'],
 };
 
+// ── 알림: 매시 정각에 '그 시간(한국 시각)'으로 알림을 정한 사람에게 보냄
+async function config(keys: string[]): Promise<Record<string, string>> {
+  const { data } = await db.from('app_config').select('key, value').in('key', keys);
+  return Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
+}
+const kstNow = () => new Date(Date.now() + 9 * 3600_000);
+/** 보낼 내용: 흐려진 룬이 있으면 전투, 없고 오늘 새 룬을 안 배웠으면 각인. 둘 다 아니면 보내지 않음 */
+async function messageFor(userId: string, state: any, force = false) {
+  const { count } = await db.from('pattern_progress').select('day', { count: 'exact', head: true }).eq('user_id', userId).lte('due', new Date().toISOString());
+  if (count) return { title: '잊음이가 나타났어요', body: `흐려진 룬 ${count}개를 잊음이가 노리고 있어요. 지금 구해 주세요!`, url: './' };
+  const today = kstNow().toISOString().slice(0, 10);
+  const learned = state?.today?.date === today ? Number(state.today.learned ?? 0) : 0;
+  if (learned < Number(state?.perDay ?? 1)) return { title: '오늘의 새 룬', body: '오늘의 새 룬을 새길 시간이에요. 5분이면 돼요!', url: './' };
+  return force ? { title: '알림 시험', body: '알림이 잘 와요. 지금은 할 일이 없어요', url: './' } : null;
+}
+async function pushTo(userId: string, payload: { title: string; body: string; url: string }) {
+  const { data: subs } = await db.from('pattern_push').select('id, endpoint, keys').eq('user_id', userId);
+  const r = { sent: 0, removed: 0, failed: [] as string[] };
+  for (const s of subs ?? []) {
+    const res = await sendPush({ endpoint: s.endpoint, keys: s.keys } as Sub, payload);
+    if (res === 'ok') r.sent++;
+    else if (res === 'gone') { await db.from('pattern_push').delete().eq('id', s.id); r.removed++; }
+    else r.failed.push(res);
+  }
+  return r;
+}
+async function pushReady() {
+  const cfg = await config(['vapid_public', 'vapid_private']);
+  if (!initPush(cfg.vapid_public, cfg.vapid_private)) throw new HttpError(500, '알림 열쇠가 설정되지 않았어요');
+}
+
 // ── 경로
 const P_COLS = 'day, stage, due, reviews, lapses, learned_at';
 const toP = (r: any) => ({ ...r, due: new Date(r.due).getTime(), learned_at: new Date(r.learned_at).getTime() });
@@ -102,7 +134,48 @@ async function route(req: Request): Promise<Response> {
   const path = new URL(req.url).pathname.replace(/^.*\/pattern(?=\/|$)/, '') || '/';
   const m = req.method;
   const body = async (): Promise<any> => (m === 'GET' ? {} : await req.json().catch(() => { throw new HttpError(400, '요청 형식이 올바르지 않아요'); }));
+
+  // 매시 정각 (DB 예약 작업이 비밀값과 함께 부름)
+  if (m === 'POST' && path === '/cron') {
+    const cfg = await config(['cron_secret']);
+    if (!cfg.cron_secret || req.headers.get('x-cron-secret') !== cfg.cron_secret) throw new HttpError(403, '허용되지 않은 호출');
+    await pushReady();
+    const hour = kstNow().getUTCHours();
+    const { data: rows } = await db.from('pattern_state').select('user_id, data').eq('data->notify->>on', 'true').eq('data->notify->>hour', String(hour));
+    const out = { hour, users: 0, sent: 0, removed: 0, failed: 0 };
+    for (const r of rows ?? []) {
+      const msg = await messageFor(r.user_id, r.data);
+      if (!msg) continue;
+      out.users++;
+      const res = await pushTo(r.user_id, msg);
+      out.sent += res.sent; out.removed += res.removed; out.failed += res.failed.length;
+    }
+    return json(out);
+  }
+  if (m === 'GET' && path === '/push/key') return json({ key: (await config(['vapid_public'])).vapid_public ?? '' });
+
   const user = await requireUser(req);
+
+  // 알림 받기 등록(POST) / 해제(PUT) / 시험 발송
+  if (path === '/push') {
+    const b = await body();
+    if (m === 'POST') {
+      const sub = b.subscription as Sub;
+      if (!sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) throw new HttpError(400, '알림 등록 정보가 올바르지 않아요');
+      const { error } = await db.from('pattern_push').upsert({ user_id: user.id, endpoint: sub.endpoint, keys: sub.keys }, { onConflict: 'endpoint' });
+      if (error) throw new HttpError(500, error.message);
+      return json({ ok: true });
+    }
+    if (m === 'PUT') {
+      await db.from('pattern_push').delete().eq('user_id', user.id).eq('endpoint', String(b.endpoint ?? ''));
+      return json({ ok: true });
+    }
+  }
+  if (m === 'POST' && path === '/push/test') {
+    await pushReady();
+    const { data: st } = await db.from('pattern_state').select('data').eq('user_id', user.id).maybeSingle();
+    return json(await pushTo(user.id, (await messageFor(user.id, st?.data, true))!));
+  }
 
   // 내 룬 전체 + 앱 상태
   if (m === 'GET' && path === '/') {

@@ -35,5 +35,9 @@ export const papi = {
   review: (day: number, grade: string) => req<{ rune: Rune }>('POST', '/review', { day, grade }).then((r) => r.rune),
   saveState: (data: unknown) => req<{ ok: true }>('PUT', '/state', { data }),
   task: (p: { pattern: string; meaning: string; tip: string; examples: string[]; avoid: string[] }) => req<Task>('POST', '/task', p, 40_000),
+  pushKey: () => req<{ key: string }>('GET', '/push/key').then((r) => r.key),
+  pushSubscribe: (subscription: unknown) => req<{ ok: true }>('POST', '/push', { subscription }),
+  pushUnsubscribe: (endpoint: string) => req<{ ok: true }>('PUT', '/push', { endpoint }),
+  pushTest: () => req<{ sent: number; removed: number; failed: string[] }>('POST', '/push/test', {}),
   check: (p: { pattern: string; meaning: string; ko: string; sample_en: string; answer: string; spoken: boolean }) => req<Check>('POST', '/check', p, 40_000),
 };

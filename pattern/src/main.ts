@@ -13,6 +13,7 @@ import {
   type Rune, type Question, type Grade, type Today,
 } from './rules';
 import { papi, setOnLoggedOut, type Task, type Check } from './papi';
+import { pushInfo, pushOn, pushOff, type PushInfo } from './ppush';
 
 const app = document.getElementById('app')!;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
@@ -47,11 +48,15 @@ const gem = (color: string) => `<svg viewBox="0 0 60 60" aria-hidden="true"><pat
 const starsOf = (stage: number) => { const n = tierOf(stage).stars; return `<span class="stars">${'★'.repeat(n)}</span><span class="stars dim">${'★'.repeat(6 - n)}</span>`; };
 
 // ───────── 상태
-interface PState { today: Today; bossCleared: number[]; perDay: number; listenRounds: number; recentTasks: Record<string, string[]>; bestCombo: number; applied: number; seenIntro?: boolean }
+interface PState {
+  today: Today; bossCleared: number[]; perDay: number; listenRounds: number; recentTasks: Record<string, string[]>; bestCombo: number; applied: number; seenIntro?: boolean;
+  // 2탄 전용 레벨·연속일 (1탄 기록과 따로)
+  xp: number; streak: number; lastDay: string | null;
+  notify: { on: boolean; hour: number }; // 복습 알림 (한국 시각, 매시 정각)
+}
 let me: { name: string } | null = null;
 let runes = new Map<number, Rune>();
-let st: PState = { today: emptyToday(kstDay()), bossCleared: [], perDay: 1, listenRounds: 20, recentTasks: {}, bestCombo: 0, applied: 0 };
-let stats: { xp: number; streak: number; last_study_day: string | null } = { xp: 0, streak: 0, last_study_day: null };
+let st: PState = { today: emptyToday(kstDay()), bossCleared: [], perDay: 1, listenRounds: 20, recentTasks: {}, bestCombo: 0, applied: 0, xp: 0, streak: 0, lastDay: null, notify: { on: false, hour: 21 } };
 
 type Screen = 'loading' | 'login' | 'home' | 'learn' | 'battle' | 'dex' | 'rune' | 'boss' | 'skip' | 'settings';
 let screen: Screen = 'loading';
@@ -61,7 +66,9 @@ let dexChapter = 0;
 let runeDay = 0;
 
 const today = (): Today => (st.today.date === kstDay() ? st.today : (st.today = emptyToday(kstDay())));
-const level = () => levelOf(stats.xp);
+const level = () => levelOf(st.xp);
+let pinfo: PushInfo | null = null;
+const hourLabel = (h: number) => `${h < 12 ? '오전' : '오후'} ${h % 12 === 0 ? 12 : h % 12}시`;
 const progress = () => ({ runes, bossCleared: st.bossCleared, learnedToday: today().learned, perDay: st.perDay });
 const dueLeft = () => dueRunes(runes.values(), now()).length;
 const titleOf = () => (st.bossCleared.length ? regionOf(Math.max(...st.bossCleared)).title : '견습 룬술사');
@@ -82,18 +89,18 @@ function saveState() {
   clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => { papi.saveState(st).catch(() => {}); }, 600);
 }
-/** 경험치 주기 (1탄과 같은 모험가 레벨). 하루 첫 공부면 연속 공부 보너스 */
+/** 경험치 주기 (2탄 전용 레벨). 하루 첫 공부면 연속 공부 보너스 */
 function gain(xp: number) {
   const before = level().lv;
   const t = kstDay(), y = kstDay(now() - 86400_000);
-  let streak = stats.streak;
-  if (stats.last_study_day !== t) {
-    streak = stats.last_study_day === y ? stats.streak + 1 : 1;
-    xp += Math.min(streak * XP.streakPerDay, XP.streakMax);
+  if (st.lastDay !== t) {
+    st.streak = st.lastDay === y ? st.streak + 1 : 1;
+    st.lastDay = t;
+    xp += Math.min(st.streak * XP.streakPerDay, XP.streakMax);
   }
-  stats = { xp: stats.xp + xp, streak, last_study_day: t };
-  api.saveStats({ xp: stats.xp, streak, last_study_day: t }).catch(() => {});
+  st.xp += xp;
   claimQuests();
+  saveState();
   if (level().lv > before) modal = 'levelup';
 }
 function claimQuests() {
@@ -101,10 +108,9 @@ function claimQuests() {
   for (const q of QUESTS) {
     if (d.claimed.includes(q.id) || q.progress(d, dueLeft()) < q.goal) continue;
     d.claimed.push(q.id);
-    stats.xp += q.xp;
+    st.xp += q.xp;
     toast(`퀘스트 완료! ${q.label} +${q.xp} XP`);
   }
-  api.saveStats({ xp: stats.xp, streak: stats.streak, last_study_day: stats.last_study_day ?? undefined } as any).catch(() => {});
   saveState();
 }
 
@@ -586,7 +592,7 @@ function homeView() {
   const top = `<div class="hud">
       <div class="ava"><img src="${art('pe-face-happy')}" alt=""></div>
       <div class="me"><div class="l1"><span class="lv">LV ${lv.lv}</span><span class="nm">${esc(me?.name ?? '룬술사')}</span><span class="tt">${esc(titleOf())}</span></div><div class="bar"><i style="width:${Math.round((lv.cur / lv.need) * 100)}%"></i></div></div>
-      <span class="pill streak">${ico('flame')}${stats.streak}</span>
+      <span class="pill streak">${ico('flame')}${st.streak}</span>
       <button class="iconbtn" data-act="tab" data-t="settings" aria-label="설정">${ico('gear')}</button>
     </div>
     <span class="chip dark region">${esc(rg.name)} <span class="num">${got} / ${CHAPTERS[ch - 1].days.length}</span></span>`;
@@ -659,13 +665,24 @@ function when(ms: number) {
 function settingsView() {
   const rg = regionOf(curChapter());
   const top = `<div class="topbar">${backBtn()}<div class="chip">설정</div></div>`;
+  const hours = Array.from({ length: 24 }, (_, h) => h);
+  const hlabel = hourLabel;
+  const pi = pinfo;
+  const notify = !pi ? '<div class="spin"></div>'
+    : !pi.can ? `<p class="small" style="margin:0">${esc(pi.note)}</p>`
+    : `<div class="row"><span class="grow small">${pi.on && st.notify.on ? `켜져 있어요. 매일 <b>${hlabel(st.notify.hour)}</b>에 할 일이 있으면 알려 드려요` : '꺼져 있어요'}</span>
+        <button class="btn sm ${pi.on && st.notify.on ? 'plain' : ''}" data-act="${pi.on && st.notify.on ? 'notifyOff' : 'notifyOn'}">${pi.on && st.notify.on ? '끄기' : '켜기'}</button></div>
+      <label class="field" style="margin-top:10px">알림 시간<select id="nhour" class="select">${hours.map((h) => `<option value="${h}" ${h === st.notify.hour ? 'selected' : ''}>${hlabel(h)}</option>`).join('')}</select></label>
+      ${pi.on && st.notify.on ? '<button class="link" data-act="notifyTest">지금 시험 알림 보내기</button>' : ''}
+      <p class="small muted" style="margin:6px 0 0">흐려진 룬이 있거나, 오늘 새 룬을 아직 안 새겼을 때만 와요.</p>`;
   return layout(rg.bg, top, `
+    <div class="card"><div class="ttl">복습 알림</div>${notify}</div>
     <div class="card"><div class="ttl">하루 새 룬</div><div class="seg">${[1, 2, 3].map((n) => `<button class="${st.perDay === n ? 'on' : ''}" data-act="perday" data-n="${n}">${n}개</button>`).join('')}</div>
       <p class="small muted" style="margin:8px 0 0">1개면 100일 과정이에요. 늘리면 빨리 끝나지만 전투(복습)도 그만큼 늘어나요.</p></div>
     <div class="card"><div class="ttl">문장당 듣기 횟수</div><div class="seg">${[5, 10, 20, 30].map((n) => `<button class="${rounds() === n ? 'on' : ''}" data-act="rounds" data-n="${n}">${n}회</button>`).join('')}</div>
       <p class="small muted" style="margin:8px 0 0">예문의 ▶를 한 번 누르면 그 문장을 이 횟수만큼 이어서 들려줘요. 20번은 한 문장에 1분쯤 걸려요.</p></div>
     <div class="card"><div class="ttl">영어 속도</div><div class="seg">${[0.85, 1, 1.15].map((n) => `<button class="${Math.abs(getRate() - n) < 0.01 ? 'on' : ''}" data-act="rate" data-n="${n}">${n === 0.85 ? '느리게' : n === 1 ? '보통' : '조금 빠르게'}</button>`).join('')}</div></div>
-    <div class="card"><div class="ttl">모험가</div><p class="small" style="margin:0 0 10px">${esc(me?.name ?? '')} · LV ${level().lv} · 경험치 ${stats.xp} · 최고 콤보 ${st.bestCombo}<br>1탄 "영어 모험"과 같은 계정·레벨을 써요.</p>
+    <div class="card"><div class="ttl">모험가</div><p class="small" style="margin:0 0 10px">${esc(me?.name ?? '')} · LV ${level().lv} · 경험치 ${st.xp} · 연속 ${st.streak}일 · 최고 콤보 ${st.bestCombo}<br>계정은 1탄 "영어 모험"과 같고, 레벨·경험치는 패턴 영어 따로예요.</p>
       <div class="btn-row"><a class="btn sm plain" href="../" style="text-decoration:none">1탄 열기</a><button class="btn sm plain" data-act="logout">로그아웃</button></div></div>`);
 }
 function loginView() {
@@ -764,6 +781,10 @@ app.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && (e.target as HTMLElement).id === 'ans') (document.querySelector('[data-act="submitTyped"]') as HTMLElement | null)?.click();
   if (e.key === 'Enter' && (e.target as HTMLElement).id === 'lpass') (document.querySelector('[data-act="login"]') as HTMLElement | null)?.click();
 });
+app.addEventListener('change', (e) => {
+  const el = e.target as HTMLSelectElement;
+  if (el.id === 'nhour') { st.notify = { ...st.notify, hour: Number(el.value) }; saveState(); render(); toast(`알림 시간을 ${hourLabel(st.notify.hour)}로 바꿨어요`); }
+});
 app.addEventListener('click', async (e) => {
   const el = (e.target as HTMLElement).closest('[data-act]') as HTMLElement | null;
   if (!el) return;
@@ -773,7 +794,9 @@ app.addEventListener('click', async (e) => {
   const run = screen === 'battle' ? battle?.run : screen === 'boss' ? boss?.runs[boss.i] : screen === 'skip' ? skip?.runs[skip.i] : screen === 'rune' ? runePractice : null;
   if (run && handleQuestion(run, act, el)) return;
   switch (act) {
-    case 'tab': leave(); screen = el.dataset.t as Screen; if (screen === 'dex') dexChapter = 0; render(); window.scrollTo(0, 0); break;
+    case 'tab': leave(); screen = el.dataset.t as Screen; if (screen === 'dex') dexChapter = 0; render(); window.scrollTo(0, 0);
+      if (screen === 'settings') { pinfo = null; pushInfo().then((x) => { pinfo = x; render(); }).catch(() => {}); }
+      break;
     case 'home': leave(); screen = 'home'; render(); window.scrollTo(0, 0); break;
     case 'navbattle': if (screen === 'battle' || screen === 'boss') break; leave(); if (dueLeft()) startBattle(); else { screen = 'home'; render(); toast('지금은 싸울 잊음이가 없어요. 잊을 때쯤 나타나요'); } break;
     case 'learn': {
@@ -807,6 +830,15 @@ app.addEventListener('click', async (e) => {
     }
     case 'perday': st.perDay = Number(el.dataset.n); saveState(); render(); break;
     case 'rounds': st.listenRounds = Number(el.dataset.n); saveState(); render(); break;
+    case 'notifyOn':
+      try { await pushOn(); st.notify = { ...st.notify, on: true }; saveState(); toast(`매일 ${hourLabel(st.notify.hour)}에 알려 드릴게요`); } catch (err) { toast(errMsg(err)); }
+      pinfo = await pushInfo().catch(() => pinfo); render(); break;
+    case 'notifyOff':
+      await pushOff().catch(() => {}); st.notify = { ...st.notify, on: false }; saveState();
+      pinfo = await pushInfo().catch(() => pinfo); render(); break;
+    case 'notifyTest':
+      try { const r = await papi.pushTest(); toast(r.sent ? '시험 알림을 보냈어요. 잠시 뒤 도착해요' : '이 기기의 알림 등록이 없어요. 끄고 다시 켜 주세요'); } catch (err) { toast(errMsg(err)); }
+      break;
     case 'rate': setRate(Number(el.dataset.n)); render(); break;
     case 'logout': api.logout().catch(() => {}); setToken(''); me = null; screen = 'login'; render(); break;
     case 'login': {
@@ -825,12 +857,12 @@ async function boot() {
   if (!hasToken()) { screen = 'login'; render(); return; }
   screen = 'loading'; render();
   try {
-    const [data, s] = await Promise.all([papi.load(), api.stats()]);
+    const data = await papi.load();
     me = data.user;
     runes = new Map(data.progress.map((r) => [r.day, r]));
     st = { ...st, ...(data.state ?? {}) };
     if (!st.today || st.today.date !== kstDay()) st.today = emptyToday(kstDay());
-    stats = { xp: s.xp ?? 0, streak: s.streak ?? 0, last_study_day: s.last_study_day ?? null };
+    st.notify = Object.assign({ on: false, hour: 21 }, st.notify); // 예전 상태에 알림 칸이 없을 때
     screen = 'home';
   } catch (e) {
     if (e instanceof ApiError && e.status === 401) { screen = 'login'; } else { toast(errMsg(e)); screen = 'login'; }

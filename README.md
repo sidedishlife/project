@@ -77,3 +77,8 @@ npm run build    # dist/ 를 아무 정적 호스팅에 올리면 됨
 | `public/pattern/art/` | Gemini로 만든 일러스트(주인공·안내 인물 8·잊음이 3·배경 9). `pattern/scripts/make-art.py`로 흰 배경 제거·webp 변환 |
 
 서버 함수 배포: `supabase/functions/pattern/index.ts`와 `supabase/functions/api/srs.ts`를 함께 올리고 진입점은 `pattern/index.ts`(JWT 검사 끔, 토큰은 함수가 직접 확인).
+
+### 패턴 영어 알림·레벨
+- **레벨·경험치·연속일은 2탄 전용**(pattern_state.data의 xp·streak·lastDay). 계정만 1탄과 같음
+- **복습 알림**: 설정에서 켜기·시간(한국 시각, 1시간 단위) 선택 → 표 `pattern_push`에 기기 등록. DB 예약 작업 `pattern-reminder`(매시 정각)가 `public.call_pattern_reminder()`로 패턴 서버 `/cron`을 부르고, 그 시간을 고른 사람 중 흐려진 룬이 있거나 오늘 새 룬을 아직 안 새긴 사람에게만 보냄. 서비스 워커는 `public/pattern/sw.js`(범위 `/pattern/`)라 1탄 알림과 섞이지 않음
+- 아이폰은 iOS 16.4 이상 + 사파리 '홈 화면에 추가'로 설치한 앱에서만 알림을 받을 수 있음
