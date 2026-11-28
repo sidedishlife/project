@@ -6,6 +6,9 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 export default defineConfig(({ mode }) => ({
   base: './',
   plugins: process.env.SINGLE ? [viteSingleFile()] : [],
-  test: { include: ['src/**/*.test.ts'] },
-  build: process.env.SINGLE ? { outDir: 'dist-single', copyPublicDir: false } : { outDir: mode === 'pages' ? 'dist-pages' : 'dist' },
+  test: { include: ['src/**/*.test.ts', 'pattern/src/**/*.test.ts'] },
+  build: process.env.SINGLE
+    ? { outDir: 'dist-single', copyPublicDir: false }
+    // 1탄(index.html)과 2탄 패턴 영어(pattern/index.html)를 함께 빌드 → /pattern/ 에서 열림
+    : { outDir: mode === 'pages' ? 'dist-pages' : 'dist', rollupOptions: { input: { main: 'index.html', pattern: 'pattern/index.html' } } },
 }));

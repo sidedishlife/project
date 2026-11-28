@@ -1,7 +1,7 @@
 """Gemini로 만든 그림(흰 배경 jpg)을 앱용 webp로 바꾼다.
 
 사용법: python3 pattern/scripts/make-art.py <원본 폴더>
-결과: pattern/public/art/<이름>.webp
+결과: public/pattern/art/<이름>.webp
 
 - 인물·몬스터(pe-hero*, pe-face-*, pe-npc-*, pe-mon-*): 가장자리에서부터 '거의 흰색'만 따라 채워 투명하게 만든다.
   굵은 외곽선에서 채우기가 멈추므로 눈의 흰자처럼 안쪽의 흰색은 남는다. 그다음 여백을 자른다.
@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
-OUT = Path(__file__).resolve().parent.parent / 'public' / 'art'
+OUT = Path(__file__).resolve().parents[2] / 'public' / 'pattern' / 'art'
 MARK = (255, 0, 255)
 THRESH = 38  # 흰색과의 허용 차이
 

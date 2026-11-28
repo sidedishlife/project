@@ -15,6 +15,7 @@ const TOKEN_KEY = 'study.token';
 let token = '';
 try { token = localStorage.getItem(TOKEN_KEY) ?? ''; } catch { /* 사생활 보호 모드 */ }
 export const hasToken = () => !!token;
+export const getToken = () => token; // 2탄(패턴 영어)도 같은 로그인을 씀
 export function setToken(t: string) {
   token = t;
   try { if (t) localStorage.setItem(TOKEN_KEY, t); else localStorage.removeItem(TOKEN_KEY); } catch { /* 무시 */ }

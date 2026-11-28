@@ -1,0 +1,192 @@
+// 패턴 영어(2탄) 서버. 1탄 서버(api)와 같은 DB·로그인·Gemini 키를 쓰지만 별도 함수로 둬서 1탄에 영향을 주지 않는다.
+// 주소: https://<project>.supabase.co/functions/v1/pattern/<경로>
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { patternSchedule, firstDue, INTERVALS, type Grade } from '../api/srs.ts';
+
+const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*', // 쿠키 없이 토큰으로만 인증
+  'Access-Control-Allow-Headers': 'authorization, content-type, x-client-info, apikey',
+  'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
+};
+class HttpError extends Error {
+  constructor(public status: number, message: string) { super(message); }
+}
+const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...CORS, 'Content-Type': 'application/json; charset=utf-8' } });
+
+// ── 로그인 (1탄과 같은 세션 표)
+const hex = (buf: ArrayBuffer) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+async function requireUser(req: Request) {
+  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
+  if (!token) throw new HttpError(401, '로그인이 필요해요');
+  const { data, error } = await db.from('sessions').select('expires_at, users(id, name)').eq('token_hash', await sha256(token)).maybeSingle();
+  if (error) throw new HttpError(500, error.message);
+  if (!data || new Date(data.expires_at) < new Date()) throw new HttpError(401, '로그인이 만료됐어요. 다시 로그인해 주세요');
+  return data.users as unknown as { id: string; name: string };
+}
+
+// ── Gemini (1탄 설정의 글 모델 순서를 그대로 씀)
+type ModelOpt = [string, number] | [string, number, string];
+let MODELS: ModelOpt[] = [['gemini-flash-latest', 12_000], ['gemini-flash-lite-latest', 20_000]];
+let modelsAt = 0;
+async function loadModels() {
+  if (Date.now() - modelsAt < 60_000) return;
+  modelsAt = Date.now();
+  const { data } = await db.from('app_config').select('value').eq('key', 'text_models').maybeSingle();
+  try {
+    const v = typeof data?.value === 'string' ? JSON.parse(data.value) : data?.value;
+    if (Array.isArray(v) && v.length && v.every((x) => Array.isArray(x) && typeof x[0] === 'string')) MODELS = v;
+  } catch { /* 기본값 유지 */ }
+}
+const S = (description: string) => ({ type: 'STRING', description });
+async function askJSON(system: string, user: string, schema: object) {
+  const key = Deno.env.get('GEMINI_API_KEY') ?? '';
+  if (!key) throw new HttpError(503, 'Gemini 키가 서버에 없어요');
+  await loadModels();
+  let last = '';
+  for (const [m, timeoutMs, think] of MODELS) {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: 'user', parts: [{ text: user }] }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema: schema, maxOutputTokens: 1024, temperature: 0.7, ...(think ? { thinkingConfig: { thinkingLevel: think } } : {}) },
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    }).catch(() => null);
+    if (!res) { last = `${m} 응답 없음`; continue; }
+    const body: any = await res.json().catch(() => ({}));
+    if (!res.ok) { last = `${m} ${res.status}`; if ([429, 500, 503, 404].includes(res.status)) continue; break; }
+    const text = (body?.candidates?.[0]?.content?.parts ?? []).filter((p: any) => !p.thought).map((p: any) => p.text ?? '').join('');
+    try { return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { last = `${m} 답 형식 오류`; }
+  }
+  console.error('gemini failed', last);
+  throw new HttpError(503, '지금 AI가 붐벼요. 잠시 뒤 다시 해 주세요');
+}
+const str = (v: unknown, n = 300) => String(v ?? '').trim().slice(0, n);
+
+const TASK_SYSTEM = `당신은 한국인 영어 학습자를 위한 패턴 영어 출제자입니다.
+주어진 영어 패턴을 써야만 자연스럽게 말할 수 있는 새로운 한국어 문장을 하나 만듭니다.
+- 이미 아는 예문과 겹치지 않는 새 상황 (생활 또는 직장).
+- 쉬운 생활 어휘만. 영어로 6~12단어 정도가 되는 길이.
+- 한국어는 패턴의 한국어 뜻풀이 말투(반말/존댓말)를 따릅니다.
+- sample_en은 반드시 그 패턴을 그대로 포함합니다.`;
+const TASK = { type: 'OBJECT', properties: { ko: S('학습자가 영어로 말할 한국어 문장'), sample_en: S('그 패턴을 쓴 자연스러운 영어 정답 예시') }, required: ['ko', 'sample_en'], propertyOrdering: ['ko', 'sample_en'] };
+
+const CHECK_SYSTEM = `You grade a Korean learner's English answer. The learner had to say the Korean sentence in English using the given pattern.
+Be fair and encouraging: accept any natural, correct answer even if it differs from the sample.
+- grammar_ok: false only for errors a native speaker would clearly notice. Ignore capitalization, punctuation, contractions. If the answer came from speech recognition, ignore small slips like a/the.
+- meaning_ok: true if the main meaning of the Korean sentence is conveyed.
+- corrected: minimal fix of the learner's answer that keeps the pattern (unchanged if already fine).
+- comment_ko: one short, warm Korean sentence (praise, or the one thing to fix).`;
+const CHECK = {
+  type: 'OBJECT',
+  properties: { grammar_ok: { type: 'BOOLEAN' }, meaning_ok: { type: 'BOOLEAN' }, corrected: S('minimal fix'), comment_ko: S('Korean feedback') },
+  required: ['grammar_ok', 'meaning_ok', 'corrected', 'comment_ko'],
+  propertyOrdering: ['grammar_ok', 'meaning_ok', 'corrected', 'comment_ko'],
+};
+
+// ── 경로
+const P_COLS = 'day, stage, due, reviews, lapses, learned_at';
+const toP = (r: any) => ({ ...r, due: new Date(r.due).getTime(), learned_at: new Date(r.learned_at).getTime() });
+function validDay(v: unknown) {
+  const d = Number(v);
+  if (!Number.isInteger(d) || d < 1 || d > 100) throw new HttpError(400, 'DAY 번호가 올바르지 않아요');
+  return d;
+}
+
+async function route(req: Request): Promise<Response> {
+  const path = new URL(req.url).pathname.replace(/^.*\/pattern(?=\/|$)/, '') || '/';
+  const m = req.method;
+  const body = async (): Promise<any> => (m === 'GET' ? {} : await req.json().catch(() => { throw new HttpError(400, '요청 형식이 올바르지 않아요'); }));
+  const user = await requireUser(req);
+
+  // 내 룬 전체 + 앱 상태
+  if (m === 'GET' && path === '/') {
+    const [{ data: rows, error }, { data: st }] = await Promise.all([
+      db.from('pattern_progress').select(P_COLS).eq('user_id', user.id).order('day'),
+      db.from('pattern_state').select('data').eq('user_id', user.id).maybeSingle(),
+    ]);
+    if (error) throw new HttpError(500, error.message);
+    return json({ user, progress: rows.map(toP), state: st?.data ?? {} });
+  }
+  // 새 룬 각인: 10분 뒤 첫 복습 (이미 있으면 그대로)
+  if (m === 'POST' && path === '/learn') {
+    const day = validDay((await body()).day);
+    const { data: have } = await db.from('pattern_progress').select(P_COLS).eq('user_id', user.id).eq('day', day).maybeSingle();
+    if (have) return json({ rune: toP(have) });
+    const { data, error } = await db.from('pattern_progress').insert({ user_id: user.id, day, stage: 0, due: new Date(firstDue()).toISOString() }).select(P_COLS).single();
+    if (error) throw new HttpError(500, error.message);
+    return json({ rune: toP(data) }, 201);
+  }
+  // 실력 테스트 통과: 실버(2단계)에서 시작, 3일 뒤 복습
+  if (m === 'POST' && path === '/skip') {
+    const raw = (await body()).days;
+    const days = [...new Set((Array.isArray(raw) ? raw : []).map(validDay))].slice(0, 30);
+    if (!days.length) return json({ runes: [] });
+    const { data: have } = await db.from('pattern_progress').select('day').eq('user_id', user.id).in('day', days);
+    const fresh = days.filter((d) => !(have ?? []).some((h) => h.day === d));
+    if (!fresh.length) return json({ runes: [] });
+    const due = new Date(Date.now() + INTERVALS[2]).toISOString();
+    const { data, error } = await db.from('pattern_progress').insert(fresh.map((day) => ({ user_id: user.id, day, stage: 2, due }))).select(P_COLS);
+    if (error) throw new HttpError(500, error.message);
+    return json({ runes: data.map(toP) });
+  }
+  // 복습 채점 → 다음 복습 시각 (틀리면 2단계 하락)
+  if (m === 'POST' && path === '/review') {
+    const b = await body();
+    const day = validDay(b.day), grade = b.grade as Grade;
+    if (!['again', 'hard', 'good'].includes(grade)) throw new HttpError(400, '채점 값이 올바르지 않아요');
+    const { data: cur } = await db.from('pattern_progress').select(P_COLS).eq('user_id', user.id).eq('day', day).maybeSingle();
+    if (!cur) throw new HttpError(404, '아직 배우지 않은 패턴이에요');
+    const next = patternSchedule({ stage: cur.stage, reviews: cur.reviews, lapses: cur.lapses }, grade);
+    const { data, error } = await db.from('pattern_progress')
+      .update({ stage: next.stage, reviews: next.reviews, lapses: next.lapses, due: new Date(next.due).toISOString(), updated_at: new Date().toISOString() })
+      .eq('user_id', user.id).eq('day', day).select(P_COLS).single();
+    if (error) throw new HttpError(500, error.message);
+    return json({ rune: toP(data) });
+  }
+  // 앱 상태(오늘 퀘스트·보스·설정)는 통째로 저장
+  if (m === 'PUT' && path === '/state') {
+    const data = (await body()).data;
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new HttpError(400, '저장할 내용이 올바르지 않아요');
+    if (JSON.stringify(data).length > 60_000) throw new HttpError(400, '저장할 내용이 너무 커요');
+    const { error } = await db.from('pattern_state').upsert({ user_id: user.id, data, updated_at: new Date().toISOString() });
+    if (error) throw new HttpError(500, error.message);
+    return json({ ok: true });
+  }
+  // 응용 문제 만들기
+  if (m === 'POST' && path === '/task') {
+    const b = await body();
+    const list = (v: unknown) => (Array.isArray(v) ? v : []).map((x) => str(x, 200)).filter(Boolean).slice(0, 6);
+    if (!b.pattern) throw new HttpError(400, '패턴이 필요해요');
+    const ex = list(b.examples), avoid = list(b.avoid);
+    const r = await askJSON(TASK_SYSTEM, `패턴: ${str(b.pattern, 80)}\n뜻: ${str(b.meaning, 120)}\n쓰임: ${str(b.tip, 200)}\n이미 아는 예문:\n${ex.map((e) => `- ${e}`).join('\n')}${avoid.length ? `\n최근 문제(피할 것):\n${avoid.map((e) => `- ${e}`).join('\n')}` : ''}`, TASK);
+    const ko = str(r?.ko, 200), sample_en = str(r?.sample_en, 300);
+    if (!ko || !sample_en) throw new HttpError(502, '문제를 만들지 못했어요. 다시 해 주세요');
+    return json({ ko, sample_en });
+  }
+  // 응용 답 채점
+  if (m === 'POST' && path === '/check') {
+    const b = await body();
+    const answer = str(b.answer);
+    if (!answer) throw new HttpError(400, '답이 비어 있어요');
+    const r = await askJSON(CHECK_SYSTEM, `Pattern: ${str(b.pattern, 80)} (${str(b.meaning, 120)})\nKorean: ${str(b.ko, 200)}\nSample answer: ${str(b.sample_en)}\nLearner (${b.spoken ? 'speech recognition' : 'typed'}): ${answer}`, CHECK);
+    return json({ grammar_ok: !!r?.grammar_ok, meaning_ok: !!r?.meaning_ok, corrected: str(r?.corrected) || str(b.sample_en), comment_ko: str(r?.comment_ko, 200) });
+  }
+  throw new HttpError(404, `없는 기능이에요 (${m} ${path})`);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  try {
+    return await route(req);
+  } catch (e) {
+    if (e instanceof HttpError) return json({ error: e.message }, e.status);
+    console.error(e);
+    return json({ error: '서버 오류가 났어요. 잠시 후 다시 시도해 주세요' }, 500);
+  }
+});

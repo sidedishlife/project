@@ -32,6 +32,17 @@ export function schedule(s: SrsState, grade: Grade, now = Date.now()): SrsState 
   return next;
 }
 
+/**
+ * 패턴 영어(2탄) 일정: 1탄과 같은 간격이지만 틀리면 처음부터가 아니라 2단계만 내려감.
+ * 골드까지 키운 룬이 실수 한 번에 새싹이 되면 의욕이 꺾이기 때문.
+ */
+export const PATTERN_DROP = 2;
+export function patternSchedule(s: SrsState, grade: Grade, now = Date.now()): SrsState & { due: number } {
+  if (grade !== 'again') return schedule(s, grade, now);
+  const stage = Math.max(0, s.stage - PATTERN_DROP);
+  return { stage, reviews: s.reviews + 1, lapses: s.lapses + 1, due: now + INTERVALS[0] };
+}
+
 /** 새 카드: 10분 뒤 첫 복습 */
 export const firstDue = (now = Date.now()) => now + INTERVALS[0];
 
