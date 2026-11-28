@@ -587,6 +587,7 @@ function homeView() {
       <div class="ava"><img src="${art('pe-face-happy')}" alt=""></div>
       <div class="me"><div class="l1"><span class="lv">LV ${lv.lv}</span><span class="nm">${esc(me?.name ?? '룬술사')}</span><span class="tt">${esc(titleOf())}</span></div><div class="bar"><i style="width:${Math.round((lv.cur / lv.need) * 100)}%"></i></div></div>
       <span class="pill streak">${ico('flame')}${stats.streak}</span>
+      <button class="iconbtn" data-act="tab" data-t="settings" aria-label="설정">${ico('gear')}</button>
     </div>
     <span class="chip dark region">${esc(rg.name)} <span class="num">${got} / ${CHAPTERS[ch - 1].days.length}</span></span>`;
   return layout(rg.bg, top, `

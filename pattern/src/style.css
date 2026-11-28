@@ -244,3 +244,12 @@ b.pt { background: var(--gold-l); border-radius: 4px; padding: 0 3px; font-weigh
 .seg button { flex: 1; min-height: 44px; font-family: var(--label); font-weight: 700; font-size: 15px; background: #fff; border: 2.5px solid var(--ink); border-radius: 11px; padding: 6px 0; }
 .seg button.on { background: var(--gold); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* 아주 좁은 화면(360px 이하): 마을 상단을 조금 줄여 이름이 보이게 */
+@media (max-width: 360px) {
+  .hud { gap: 6px; }
+  .ava { width: 44px; height: 44px; }
+  .hud .iconbtn { width: 40px; height: 40px; }
+  .hud .pill { padding: 4px 7px; font-size: 14px; }
+  .hud .me { padding: 4px 8px 6px; }
+}
