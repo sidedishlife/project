@@ -5,9 +5,10 @@ import { api, ApiError, hasToken, setToken, setOnUnauthorized, type Card, type E
 import { unlockAudio, playTimes, stopAudio, prefetchVoice, getRate, setRate } from './audio';
 import { pushState, enablePush, disablePush } from './push';
 import { recordingSupported, startRecording, stopAndTranscribe, cancelRecording } from './recorder';
-import { MASTERED_STAGE } from '../supabase/functions/api/srs';
+import { MASTERED_STAGE, schedule } from '../supabase/functions/api/srs';
 import { XP, levelOf, regionOf, tierOf, ALL_TIERS, QUESTS, REGIONS, BADGES, CHAPTERS, monsterName, emptyDay, emptyTotals, needFor, type Day, type Totals, type Ctx } from './game';
 import { compare, hintOf, type SpeakResult } from './speak';
+import { mergedHistory, streaks, heatmap, bars, breakdown, amount, type Period, type History } from './report';
 import { heroImg, castImg, faceImg, faceUrl, monsterImg, sceneBg, preloadArt, npcImg } from './art';
 
 const app = document.getElementById('app')!;
@@ -17,7 +18,7 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '
 let me: User | null = null;
 let cards: Card[] = [];
 let stats: Stats | null = null;
-type Screen = 'loading' | 'setup' | 'login' | 'home' | 'create' | 'review' | 'list' | 'detail' | 'settings' | 'hero';
+type Screen = 'loading' | 'setup' | 'login' | 'home' | 'create' | 'review' | 'list' | 'detail' | 'settings' | 'hero' | 'report';
 let screen: Screen = 'loading';
 let busy = '';
 
@@ -28,6 +29,7 @@ const speakSt = { key: '', recording: false, result: null as SpeakResult | null 
 const speakRewarded = new Set<string>(); // 같은 주문으로 보상은 하루 한 번
 let detailId = '';
 let tierFilter = '';
+let rPeriod: Period = 'week', rYear = new Date().getFullYear(), rDay = '';
 let repeat = 20;
 try { repeat = Number(localStorage.getItem('study.repeat')) || 20; } catch { /* 무시 */ }
 const REVIEW_AUTO = 3;
@@ -78,6 +80,10 @@ function gain(xp: number, change: (d: Day) => void = () => {}, changeT: (t: Tota
   change(d);
   const tt = totals();
   changeT(tt);
+  // 날짜별 기록 (📊 기록 화면용): 오늘 칸을 오늘 기록으로 갱신
+  const hist: History = { ...((tt as any).history ?? {}) };
+  hist[d.date] = { c: d.created, r: d.reviewed, s: d.spoken ?? 0, l: d.loops };
+  (tt as any).history = hist;
   // 하루 첫 공부: 연속일 갱신 + 연속 보너스
   const t = kstDay(), y = kstDay(now() - 86400_000);
   let streak = stats.streak;
@@ -216,7 +222,7 @@ function render() {
   else if (screen === 'setup' || screen === 'login') html = authView();
   else {
     html = hud();
-    html += ({ home: homeView, create: createView, review: reviewView, list: listView, detail: detailView, settings: settingsView, hero: heroView } as Record<string, () => string>)[screen]();
+    html += ({ home: homeView, create: createView, review: reviewView, list: listView, detail: detailView, settings: settingsView, hero: heroView, report: reportView } as Record<string, () => string>)[screen]();
     const due = dueCards().length;
     const tab = (s: string, icon: string, label: string, on: boolean, badge = 0) =>
       `<button data-go="${s}" class="${on ? 'on' : ''}"><span class="ti">${icon}</span>${label}${badge ? `<i class="badge">${badge}</i>` : ''}</button>`;
@@ -225,10 +231,18 @@ function render() {
       ${tab('create', '✨', '주문 배우기', screen === 'create')}
       ${tab('review', '⚔️', '모험', screen === 'review', due)}
       ${tab('list', '📖', '도감', screen === 'list' || screen === 'detail')}
+      ${tab('report', '📊', '기록', screen === 'report')}
     </nav>`;
   }
   if (busy) html += `<div class="busy"><div class="panel">${esc(busy)}</div></div>`;
+  const keepScroll = (document.querySelector('.hm-scroll') as HTMLElement | null)?.scrollLeft;
   app.innerHTML = html;
+  // 잔디: 처음엔 오늘이 보이게, 다시 그릴 땐 보던 위치 유지
+  const hs = document.querySelector('.hm-scroll') as HTMLElement | null;
+  if (hs) {
+    const t = hs.querySelector('.today') as HTMLElement | null;
+    hs.scrollLeft = keepScroll ?? (t ? t.parentElement!.offsetLeft - hs.clientWidth + 60 : hs.scrollWidth);
+  }
 }
 
 function hud() {
@@ -473,6 +487,44 @@ function heroView() {
   </main>`;
 }
 
+function reportView() {
+  const today = kstDay();
+  const h = mergedHistory((stats?.totals as any)?.history, cards);
+  const st = streaks(h, today);
+  const years = [...new Set([...Object.keys(h).map((k) => Number(k.slice(0, 4))), Number(today.slice(0, 4))])].sort();
+  const b = bars(h, rPeriod, today);
+  const sum = breakdown(h, rPeriod, today);
+  const sel = rDay && h[rDay] ? h[rDay] : null;
+  const P: [Period, string][] = [['week', '주'], ['month', '월'], ['year', '년'], ['all', '전체']];
+  return `<main>
+    <section class="panel">
+      <div class="ribbon">📅 모험 일지</div>
+      <div class="r-top">
+        <div class="rate">${years.map((y) => `<button class="chip ${y === rYear ? 'on' : ''}" data-year="${y}">${y}</button>`).join('')}</div>
+        <div class="legend">적음 <i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i> 많음</div>
+      </div>
+      ${heatmap(h, rYear, today, rDay)}
+      <p class="day-info">${rDay ? `<b>${rDay.slice(5).replace('-', '월 ')}일</b> · ${sel ? `학습 ${amount(sel)}개 (새 주문 ${sel.c} · 복습 ${sel.r}) · 말하기 ${sel.s} · 반복 듣기 ${sel.l}` : '이날은 쉬었어요'}` : '칸을 누르면 그날 기록을 볼 수 있어요'}</p>
+      <div class="stat-grid three">
+        <div><b>🔥 ${st.cur}일</b><span>지금 연속</span></div>
+        <div><b>🏅 ${st.best}일</b><span>최장 연속</span></div>
+        <div><b>📆 ${st.active}일</b><span>공부한 날</span></div>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="ribbon">📊 학습량</div>
+      <div class="rate">${P.map(([k, l]) => `<button class="chip ${k === rPeriod ? 'on' : ''}" data-period="${k}">${l}</button>`).join('')}</div>
+      ${b.html}
+      <p class="r-sum">${b.summary}</p>
+      <div class="stat-grid four">
+        <div><b>✨ ${sum.c}</b><span>새 주문</span></div><div><b>⚔️ ${sum.r}</b><span>복습</span></div>
+        <div><b>🎙️ ${sum.s}</b><span>말하기</span></div><div><b>🔁 ${sum.l}</b><span>반복 듣기</span></div>
+      </div>
+      <p class="hint center">학습량 = 새로 배운 주문 + 복습한 주문</p>
+    </section>
+  </main>`;
+}
+
 function listView() {
   if (!cards.length) return `<main><section class="panel center"><div class="ribbon">도감</div><p>아직 배운 주문이 없어요</p><button class="btn gold" data-go="create">✨ 첫 주문 배우기</button></section></main>`;
   const counts = Object.fromEntries(ALL_TIERS.map((t) => [t.key, cards.filter((c) => tierOf(c.stage).key === t.key).length]));
@@ -661,9 +713,15 @@ async function reviewPlay(times = REVIEW_AUTO) {
 async function grade(g: Grade) {
   const c = review.queue[review.i];
   stopAudio(); review.playing = false;
-  const r = await run('저장하는 중…', async () => (await api.review(c.id, g, review.heard)).card);
-  if (!r) return;
-  cards = cards.map((x) => (x.id === r.id ? r : x));
+  // 바로 다음으로: 다음 복습 시각은 서버와 같은 규칙(srs.ts)으로 앱에서 먼저 계산하고, 저장은 뒤에서
+  const sched = schedule({ stage: c.stage, reviews: c.reviews, lapses: c.lapses }, g);
+  const local: Card = { ...c, stage: sched.stage, reviews: sched.reviews, lapses: sched.lapses, due: sched.due, listens: c.listens + review.heard };
+  cards = cards.map((x) => (x.id === c.id ? local : x));
+  const heard = review.heard;
+  const send = (retry: boolean): Promise<void> => api.review(c.id, g, heard)
+    .then((res) => { cards = cards.map((x) => (x.id === res.card.id ? res.card : x)); })
+    .catch((err) => (retry ? new Promise<void>((ok) => setTimeout(ok, 3000)).then(() => send(false)) : toast(`채점을 저장하지 못했어요: ${errMsg(err)}`)));
+  send(true);
   review.combo = g === 'good' ? review.combo + 1 : 0;
   let xp = (g === 'good' ? XP.good : g === 'hard' ? XP.hard : XP.again) + (g === 'good' ? Math.min(Math.max(0, review.combo - 1) * XP.comboBonus, 10) : 0);
   if (review.hint) xp = Math.ceil(xp / 2);
@@ -757,6 +815,9 @@ app.addEventListener('click', async (e) => {
   if (d.rate) { setRate(Number(d.rate)); render(); return; }
   if (d.claim) return claimQuest(d.claim);
   if (d.quest) return goQuest(d.quest);
+  if (d.period) { rPeriod = d.period as Period; return render(); }
+  if (d.year) { rYear = Number(d.year); return render(); }
+  if (d.day) { rDay = rDay === d.day ? '' : d.day; return render(); }
   if (d.region) {
     if (level().lv < Number(d.from)) return toast(`Lv.${d.from}이 되면 열려요. 지금 Lv.${level().lv}`);
     return showStory(d.region as keyof typeof CHAPTERS);
