@@ -279,3 +279,5 @@ b.pt { background: var(--gold-l); border-radius: 4px; padding: 0 3px; font-weigh
 .card.story p { margin: 0; font-family: var(--display); font-size: 16.5px; line-height: 1.5; }
 .card.story p.cur { background: #fff0c4; border-radius: 8px; padding: 2px 6px; }
 .card.story p.ok { color: var(--muted); }
+.learnseg { margin-top: 10px; position: relative; z-index: 2; }
+.learnseg .pill { font-size: 12px; padding: 0 7px; margin-left: 2px; }

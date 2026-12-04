@@ -6,7 +6,7 @@ import { unlockAudio, playTimes, stopAudio, prefetchVoice, getRate, setRate } fr
 import { recordingSupported, startRecording, stopAndTranscribe, cancelRecording } from '../../src/recorder';
 import { compare, hintOf, type SpeakResult } from '../../src/speak';
 import { levelOf } from '../../src/game';
-import { CHAPTERS, byDay, chapterOf, regionOf, markPattern, REGIONS, TOTAL, isExtra, EXTRA_CHAPTER, hasPattern, setMine, mineOf, type Mine } from './content';
+import { CHAPTERS, byDay, chapterOf, regionOf, markPattern, REGIONS, TOTAL, isExtra, EXTRA_CHAPTER, EXTRA_DAYS, dayLabel, hasDay, hasPattern, setMine, mineOf, type Mine } from './content';
 import { soundHtml } from './sound';
 import {
   tierOf, ALL_TIERS, monsterOf, monsterName, reviewQuestion, bossQuiz, makeOrder, orderCorrect, speakGrade, applyGrade,
@@ -65,7 +65,9 @@ let screen: Screen = 'loading';
 let busy = '';
 let modal = '';
 let dexChapter = 0;
-let dexMine = false; // 도감 '내 문장' 탭
+let dexMine = false;
+let learnMode: 'day' | 'real' = 'day'; // 배우기 탭: DAY 학습 / 실전 룬
+const coreCount = () => [...runes.keys()].filter((d) => !isExtra(d)).length; // 도감 '내 문장' 탭
 let mine: Mine[] = []; // 나의 문장 (최신이 앞)
 const setMineList = (list: Mine[]) => { mine = list; setMine(list); };
 let runeDay = 0;
@@ -496,8 +498,8 @@ function stepsBar(L: LearnSt) {
 function learnView() {
   if (!learn) return homeView();
   const p = byDay(learn.day), L = learn, rg = regionOf(p.chapter);
-  const top = `<div class="topbar">${backBtn()}<div class="chip"><span class="grow">룬 각인</span><span class="num">DAY ${p.day}</span></div></div>`;
-  const label = `DAY ${p.day} · ${rg.name}`;
+  const top = `<div class="topbar">${backBtn()}<div class="chip"><span class="grow">${p.extra ? '실전 룬 각인' : '룬 각인'}</span><span class="num">${dayLabel(p.day)}</span></div></div>`;
+  const label = p.extra ? `${dayLabel(p.day)} · ${p.source ?? '드라이브'}` : `DAY ${p.day} · ${rg.name}`;
   if (L.done) {
     const n = L.swaps.filter((r) => r.saved).length;
     return layout(rg.bg, top, `${stepsBar(L)}<div class="card" style="text-align:center"><img src="${art('pe-hero-cast')}" alt="" style="height:180px;margin:0 auto">
@@ -596,7 +598,7 @@ function battleView() {
     ? `<span class="dots">${b.queue.map((_, k) => `<i class="${k < b.i ? (b.results[k]?.grade === 'good' ? 'ok' : 'ng') : k === b.i ? 'cur' : ''}"></i>`).join('')}</span>`
     : '';
   const top = `<div class="topbar">${backBtn()}<div class="chip"><span class="grow">잊음이 전투</span>${dots}<span class="num">${b.i + 1}/${b.queue.length}</span></div></div>
-    <div class="enemy"><span class="chip dark" style="font-size:14px"><span class="tag" style="background:${tierOf(stage).color}">${tierOf(stage).name}</span>${monsterName(stage)} · DAY ${rune.day}</span><div class="bar hp"><i style="width:${hpPct}%"></i></div></div>
+    <div class="enemy"><span class="chip dark" style="font-size:14px"><span class="tag" style="background:${tierOf(stage).color}">${tierOf(stage).name}</span>${monsterName(stage)} · ${dayLabel(rune.day)}</span><div class="bar hp"><i style="width:${hpPct}%"></i></div></div>
     <div class="arena"><img class="mon ${b.hit}" src="${art(monsterOf(stage))}" alt="${monsterName(stage)}">
       ${b.combo >= 2 ? `<div class="pop combo">x${b.combo}<small>COMBO</small></div>` : ''}
       ${b.run.done && b.dmg ? `<div class="pop dmg">+${b.dmg}<small>XP</small></div>` : ''}</div>`;
@@ -741,7 +743,7 @@ function homeView() {
     ${main}
     <div class="card"><div class="ttl">오늘의 퀘스트</div>${quests}</div>
     ${nextCard}${skipBtn}
-    ${extraWaiting(runes).length ? `<button class="card nextrune" data-act="tab" data-t="learn" style="text-align:left;background:var(--mint-l)"><span class="grow"><span class="small" style="display:block">나의 실전 룬</span><span class="p" style="display:block">새 룬 ${extraWaiting(runes).length}개 도착</span></span>${ico('rune')}</button>` : ''}`);
+    ${extraWaiting(runes).length ? `<button class="card nextrune" data-act="realtab" style="text-align:left;background:var(--mint-l)"><span class="grow"><span class="small" style="display:block">나의 실전 룬</span><span class="p" style="display:block">새 룬 ${extraWaiting(runes).length}개 도착</span></span>${ico('rune')}</button>` : ''}`);
 }
 
 // ───────── 배우기 탭 (오늘의 룬)
@@ -749,7 +751,8 @@ function learnTabView() {
   const lock = learnLock(progress(), now());
   const day = lock.day || nextDay(runes);
   const rg = regionOf(curChapter());
-  const top = `<div class="topbar"><div class="chip"><span class="grow">룬 각인</span><span class="num">${runes.size}/${TOTAL}</span></div></div>`;
+  if (learnMode === 'real' && EXTRA_DAYS.length) return realView();
+  const top = `<div class="topbar"><div class="chip"><span class="grow">룬 각인</span><span class="num">${coreCount()}/${TOTAL}</span></div></div>${learnSeg()}`;
   if (!day) return layout(rg.bg, top, `<div class="card">100개의 룬을 모두 모았어요! 도감과 전투로 기억을 지켜 주세요.</div>`);
   const p = byDay(day);
   const why = lock.ok ? '' : lock.why === 'battle' ? `먼저 잊음이 ${dueLeft()}마리를 물리쳐야 새 룬을 새길 수 있어요.` : lock.why === 'today' ? `오늘 몫(${st.perDay}개)을 다 배웠어요. 내일 만나요! 하루 개수는 설정에서 바꿀 수 있어요.` : lock.why === 'boss' ? `${esc(regionOf(lock.chapter!).name)} 보스를 먼저 물리쳐야 해요.` : '';
@@ -758,18 +761,27 @@ function learnTabView() {
     : lock.why === 'boss' && bossReady(progress()) ? `<button class="btn lav" data-act="boss" data-c="${bossReady(progress())}">${ico('crown')}보스 도전</button>` : '';
   const todayList = [...runes.values()].filter((r) => kstDay(r.learned_at) === kstDay()).map((r) => `<button class="card spell" data-act="open" data-d="${r.day}" style="text-align:left"><span class="play">${ico('rune')}</span><span class="grow"><span class="en" style="display:block">${esc(byDay(r.day).p)}</span><span class="ko">${esc(byDay(r.day).m)}</span></span></button>`).join('');
   return layout(rg.bg, top, `${why ? `<div class="card">${why}</div>` : ''}${btn}
-    ${extraSection()}
     ${todayList ? `<div class="ttl" style="margin-top:6px">오늘 새긴 룬</div>${todayList}` : ''}`, tabletHtml(p, `${lock.ok ? '오늘의 룬' : '다음 룬'} · DAY ${p.day}`, false));
 }
 
-/** 나의 실전 룬: 드라이브 문서에서 매주 추가. 하루 개수 제한 없이 원할 때 각인 */
-function extraSection() {
-  const wait = extraWaiting(runes);
-  if (!wait.length) return '';
-  const rows = wait.map((d) => { const p = byDay(d); return `<button class="card spell" data-act="learnextra" data-d="${d}" style="text-align:left">
-      <span class="srow"><span class="grow"><span class="en" style="display:block">${esc(p.p)}</span><span class="ko">${esc(p.m)}</span></span><span class="tag" style="background:var(--mint);align-self:center">각인</span></span></button>`; }).join('');
-  return `<div class="ttl" style="margin-top:8px">나의 실전 룬 <span class="pill" style="font-size:13px">${wait.length}</span></div>
-    <div class="small muted" style="margin-top:-8px">드라이브의 '오늘의 패턴'·'자주 쓰는 말'에서 매주 일요일 저녁에 추가돼요. 하루 개수와 상관없이 언제든 새길 수 있어요.</div>${rows}`;
+/** 배우기 탭 위쪽 전환: DAY 학습(기본 100개) / 실전 룬(드라이브) */
+function learnSeg() {
+  if (!EXTRA_DAYS.length) return '';
+  const wait = extraWaiting(runes).length;
+  return `<div class="seg learnseg"><button class="${learnMode === 'day' ? 'on' : ''}" data-act="learnmode" data-m="day">DAY 학습</button><button class="${learnMode === 'real' ? 'on' : ''}" data-act="learnmode" data-m="real">실전 룬${wait ? ` <span class="pill">${wait}</span>` : ''}</button></div>`;
+}
+/** 나의 실전 룬: 드라이브 '오늘의 패턴' 문서에서 매주 추가. 하루 개수·보스와 상관없이 언제든 각인. 최신이 위 */
+function realView() {
+  const rg = regionOf(EXTRA_CHAPTER);
+  const learned = EXTRA_DAYS.filter((d) => runes.has(d)).length;
+  const top = `<div class="topbar"><div class="chip"><span class="grow">실전 룬</span><span class="num">${learned}/${EXTRA_DAYS.length}</span></div></div>${learnSeg()}`;
+  const rows = [...EXTRA_DAYS].reverse().map((d) => {
+    const p = byDay(d), r = runes.get(d);
+    const right = r ? `<span class="tag" style="background:${tierOf(r.stage).color};align-self:center">${tierOf(r.stage).name}</span>` : `<span class="tag" style="background:var(--mint);align-self:center">각인</span>`;
+    return `<button class="card spell" data-act="${r ? 'open' : 'learnextra'}" data-d="${d}" style="text-align:left">
+      <span class="srow"><span class="grow"><span class="small muted" style="display:block">${esc(dayLabel(d))} · ${esc(p.source ?? '')}</span><span class="en" style="display:block">${esc(p.p)}</span><span class="ko">${esc(p.m)}</span></span>${right}</span></button>`;
+  }).join('');
+  return layout(rg.bg, top, `<div class="card lav small">드라이브의 '오늘의 패턴'에서 매주 일요일 저녁에 추가돼요. DAY 진도·하루 개수와 상관없이 언제든 새길 수 있고, 새긴 뒤에는 전투에 함께 나와요.</div>${rows}`);
 }
 
 // ───────── 도감
@@ -779,26 +791,26 @@ function dexView() {
   const t = now(), nd = nextDay(runes);
   const slots = c.days.map((d) => {
     const r = runes.get(d);
-    if (!r) return `<button class="slot ${d === nd || isExtra(d) ? 'next' : 'lock'}" data-act="open" data-d="${d}" aria-label="DAY ${d}"><span class="dn">${d}</span>${d === nd ? `${gem('#ffffff')}<span class="tn">다음</span>` : isExtra(d) ? `${gem('#ffffff')}<span class="tn">새 룬</span>` : '<b>?</b>'}</button>`;
+    if (!r) return `<button class="slot ${d === nd || isExtra(d) ? 'next' : 'lock'}" data-act="open" data-d="${d}" aria-label="${dayLabel(d)}"><span class="dn">${isExtra(d) ? EXTRA_DAYS.indexOf(d) + 1 : d}</span>${d === nd ? `${gem('#ffffff')}<span class="tn">다음</span>` : isExtra(d) ? `${gem('#ffffff')}<span class="tn">새 룬</span>` : '<b>?</b>'}</button>`;
     const tr = tierOf(r.stage);
-    return `<button class="slot ${r.due <= t ? 'fade' : ''}" data-act="open" data-d="${d}" aria-label="DAY ${d} ${tr.name}"><span class="dn">${d}</span>${gem(tr.color)}<span class="tn">${tr.name}</span></button>`;
+    return `<button class="slot ${r.due <= t ? 'fade' : ''}" data-act="open" data-d="${d}" aria-label="${dayLabel(d)} ${tr.name}"><span class="dn">${isExtra(d) ? EXTRA_DAYS.indexOf(d) + 1 : d}</span>${gem(tr.color)}<span class="tn">${tr.name}</span></button>`;
   }).join('');
   const counts = ALL_TIERS.map((tr) => ({ tr, n: [...runes.values()].filter((r) => tierOf(r.stage).key === tr.key).length }));
-  const top = `<div class="topbar"><div class="chip"><span class="grow">룬 도감</span><span class="num">${runes.size}/${TOTAL}</span></div></div>
+  const top = `<div class="topbar"><div class="chip"><span class="grow">룬 도감</span><span class="num">${coreCount()}/${TOTAL}</span></div></div>
     <div class="tabs"><button class="${dexMine ? 'on' : ''}" data-act="dexmine">${ico('scroll')}내 문장 ${mine.length}</button>${REGIONS.map((r) => `<button class="${!dexMine && r.no === ch ? 'on' : ''}" data-act="dexch" data-c="${r.no}">${r.no} ${esc(r.name)}</button>`).join('')}</div>`;
   if (dexMine) return layout(rg.bg, top, mineList(mine, true));
   return layout(rg.bg, top, `<div class="card"><div class="ttl" style="margin:0">${esc(rg.name)}</div>
-      <div class="small muted" style="margin:0 0 10px">${esc(c.title)} · DAY ${c.days[0]}–${c.days[c.days.length - 1]}</div>
+      <div class="small muted" style="margin:0 0 10px">${esc(c.title)}${ch === EXTRA_CHAPTER ? '' : ` · DAY ${c.days[0]}–${c.days[c.days.length - 1]}`}</div>
       <div class="slots">${slots}</div>
       ${st.bossCleared.includes(ch) ? `<div class="small" style="margin-top:10px">${ico('crown')} 보스 처치 · 칭호 ${esc(rg.title)}</div>` : ''}
-      ${ch === EXTRA_CHAPTER ? '<div class="small muted" style="margin-top:10px">드라이브 문서에서 매주 일요일 저녁에 새 룬이 추가돼요. 보스는 없어요.</div>' : ''}</div>
+      ${ch === EXTRA_CHAPTER ? '<div class="small muted" style="margin-top:10px">드라이브의 ‘오늘의 패턴’에서 매주 일요일 저녁에 새 룬이 추가돼요. 보스는 없어요.</div>' : ''}</div>
     <div class="card"><div class="legend">${counts.map(({ tr, n }) => `<span><i style="--c:${tr.color}"></i>${tr.name} ${n}</span>`).join('')}<span><b style="color:var(--red)">!</b> 흐려진 룬</span></div></div>`);
 }
 
 /** 나의 문장 목록 (도감 '내 문장' 탭, 룬 상세) */
 function mineList(list: Mine[], intro: boolean) {
   const rows = list.map((m) => `<div class="card mine"><button class="play" data-act="saymine" data-id="${m.id}" aria-label="듣기">${ico('play')}</button>
-    <div class="grow"><div class="en">${markPattern(m.en, byDay(m.day).p, esc)}</div><div class="ko">${esc(m.ko)}${m.ko ? ' · ' : ''}<button class="link inline" data-act="open" data-d="${m.day}">DAY ${m.day}</button> · ${m.scene === 'work' ? '직장' : '생활'} · ${when2(m.created_at)}</div></div>
+    <div class="grow"><div class="en">${markPattern(m.en, byDay(m.day).p, esc)}</div><div class="ko">${esc(m.ko)}${m.ko ? ' · ' : ''}<button class="link inline" data-act="open" data-d="${m.day}">${dayLabel(m.day)}</button> · ${m.scene === 'work' ? '직장' : '생활'} · ${when2(m.created_at)}</div></div>
     <button class="iconbtn x" data-act="delmine" data-id="${m.id}" aria-label="지우기">×</button></div>`).join('');
   return `${intro ? `<div class="card lav small">바꿔 말하기로 만든 <b>내 문장</b>이 모여요. 복습 전투에서 두 번에 한 번은 교재 예문 대신 내 문장이 나와요.</div>` : ''}
     ${rows || '<div class="card small muted">아직 없어요. 새 룬을 각인할 때 \'바꿔 말하기\'를 하면 여기에 쌓여요.</div>'}`;
@@ -809,7 +821,7 @@ const when2 = (t: number) => { const d = kstDay(t); return d === kstDay() ? '오
 let runePractice: Run | null = null;
 function runeView() {
   const p = byDay(runeDay), r = runes.get(runeDay), rg = regionOf(p.chapter);
-  const top = `<div class="topbar">${backBtn('tab', '도감으로', 'data-t="dex"')}<div class="chip"><span class="grow">DAY ${p.day}</span>${r ? `<span class="tag" style="background:${tierOf(r.stage).color};font-size:12px">${tierOf(r.stage).name}</span>` : ''}</div></div>`;
+  const top = `<div class="topbar">${backBtn('tab', '도감으로', 'data-t="dex"')}<div class="chip"><span class="grow">${dayLabel(p.day)}</span>${r ? `<span class="tag" style="background:${tierOf(r.stage).color};font-size:12px">${tierOf(r.stage).name}</span>` : ''}</div></div>`;
   if (!r) return layout(rg.bg, top, p.extra
     ? `${howCard(p)}<button class="btn" data-act="learnextra" data-d="${p.day}">${ico('rune')}지금 각인하기</button>`
     : `<div class="card">아직 새기지 않은 룬이에요. 순서가 되면 마을에서 각인할 수 있어요.</div>${howCard(p)}`, tabletHtml(p, rg.name));
@@ -973,6 +985,8 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'engrave': engrave(); break;
+    case 'learnmode': learnMode = el.dataset.m === 'real' ? 'real' : 'day'; render(); window.scrollTo(0, 0); break;
+    case 'realtab': leave(); learnMode = 'real'; screen = 'learn'; render(); window.scrollTo(0, 0); break;
     case 'lstep': learnStep(Number(el.dataset.n) as 0 | 1 | 2); break;
     case 'skipswap': if (learn) { const w = learn.swaps[0]; w.typed = '(건너뜀)'; w.done = true; w.grade = null; render(); } break;
     case 'mymine': leave(); screen = 'dex'; dexMine = true; render(); window.scrollTo(0, 0); break;
@@ -1039,8 +1053,8 @@ async function boot() {
   try {
     const data = await papi.load();
     me = data.user;
-    runes = new Map(data.progress.map((r) => [r.day, r]));
-    setMineList(data.sentences ?? []);
+    runes = new Map(data.progress.filter((r) => hasDay(r.day)).map((r) => [r.day, r])); // 교재에서 빠진 룬은 무시
+    setMineList((data.sentences ?? []).filter((x) => hasDay(x.day)));
     st = { ...st, ...(data.state ?? {}) };
     if (!st.today || st.today.date !== kstDay()) st.today = emptyToday(kstDay());
     st.notify = Object.assign({ on: false, hour: 21 }, st.notify); // 예전 상태에 알림 칸이 없을 때

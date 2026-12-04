@@ -34,6 +34,9 @@ export const byDay = (day: number) => BY_DAY.get(day)!;
 export const chapterOf = (day: number) => byDay(day).chapter;
 export const isExtra = (day: number) => day > CORE;
 export const EXTRA_DAYS = extras.map((p) => p.day as number);
+/** 화면에 보이는 번호: 기본 룬은 DAY 12, 실전 룬은 실전 3 (DAY 번호와 섞이지 않게) */
+export const dayLabel = (day: number) => (isExtra(day) ? `실전 ${EXTRA_DAYS.indexOf(day) + 1}` : `DAY ${day}`);
+export const hasDay = (day: number) => BY_DAY.has(day);
 export const TOTAL = CORE;
 
 /** 나의 문장: 바꿔 말하기로 만든 문장. 복습 문제에 교재 예문과 섞여 나옴 */
