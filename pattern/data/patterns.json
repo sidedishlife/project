@@ -30,7 +30,8 @@
           ],
           "form": "I'm at + 장소(명사)",
           "use": "지금 콕 집은 한 지점에 있다고 알릴 때. 전화·문자로 '나 지금 ○○야'에 딱 맞아요.",
-          "note": "건물 '안'이 중요하면 in(I'm in the car). 집은 the 없이 I'm at home."
+          "note": "건물 '안'이 중요하면 in(I'm in the car). 집은 the 없이 I'm at home.",
+          "pron": "아임 앳 → '아이맷'처럼 이어서. at은 약하게"
         },
         {
           "day": 2,
@@ -56,7 +57,8 @@
           ],
           "form": "I'm in + 공간 / 상태",
           "use": "차·방·회의처럼 '안에 들어가 있는' 느낌, 또는 in a hurry(급함), in trouble(곤란함) 같은 상태.",
-          "note": "at은 지점, in은 테두리 안. I'm in a meeting = 회의 중이라 통화 곤란."
+          "note": "at은 지점, in은 테두리 안. I'm in a meeting = 회의 중이라 통화 곤란.",
+          "pron": "아임 인 → '아이민'처럼 이어서"
         },
         {
           "day": 3,
@@ -82,7 +84,8 @@
           ],
           "form": "I'm interested in + 명사 / -ing",
           "use": "관심·흥미를 차분하게 말할 때. 면접·자기소개에서도 자주 써요.",
-          "note": "interesting(흥미로운)과 헷갈리지 않기. 사람이 주어면 interested."
+          "note": "interesting(흥미로운)과 헷갈리지 않기. 사람이 주어면 interested.",
+          "pron": "아임 인터레스티드 인 → IN-터레스티드, '인터레스티딘'처럼 이어서"
         },
         {
           "day": 4,
@@ -108,7 +111,8 @@
           ],
           "form": "I'm good at + 명사 / -ing",
           "use": "자신 있는 일·특기를 말할 때. 겸손하게는 I'm pretty good at ~.",
-          "note": "at 다음 동사는 -ing (I'm good at cooking). 못하면 I'm not good at ~."
+          "note": "at 다음 동사는 -ing (I'm good at cooking). 못하면 I'm not good at ~.",
+          "pron": "아임 굿 앳 → '굿앳'이 '구랫'처럼 부드럽게"
         },
         {
           "day": 5,
@@ -134,7 +138,8 @@
           ],
           "form": "I'm into + 명사 / -ing",
           "use": "요즘 푹 빠진 취미·관심사. like보다 '꽂혔다'는 구어체 느낌.",
-          "note": "업무 대화보다는 친구 사이. 정중하게는 I'm interested in ~."
+          "note": "업무 대화보다는 친구 사이. 정중하게는 I'm interested in ~.",
+          "pron": "아임 인투 → '아이민투', into는 IN에 강세"
         },
         {
           "day": 6,
@@ -160,7 +165,8 @@
           ],
           "form": "I'm afraid of + 명사 / -ing",
           "use": "무섭거나 걱정되는 대상을 말할 때. 실수·실패처럼 일어날까 봐 겁나는 일에도 써요.",
-          "note": "I'm afraid (that) 문장 = '유감이지만 ~'으로 뜻이 달라져요."
+          "note": "I'm afraid (that) 문장 = '유감이지만 ~'으로 뜻이 달라져요.",
+          "pron": "아임 어프레이드 오브 → '어프레이더브'처럼 이어서"
         },
         {
           "day": 7,
@@ -186,7 +192,8 @@
           ],
           "form": "I'm tired of + 명사 / -ing",
           "use": "반복돼서 질렸을 때, 짜증 날 때. 같은 음식·날씨·야근에 딱.",
-          "note": "몸이 피곤하면 그냥 I'm tired. of가 붙으면 '질렸다'."
+          "note": "몸이 피곤하면 그냥 I'm tired. of가 붙으면 '질렸다'.",
+          "pron": "아임 타이어드 오브 → '타이어더브'처럼 이어서"
         },
         {
           "day": 8,
@@ -212,7 +219,8 @@
           ],
           "form": "I'm okay with + 명사 / -ing",
           "use": "상대 제안을 받아들이며 '난 그거 괜찮아'라고 부드럽게 동의할 때.",
-          "note": "I'm fine with ~도 같은 뜻. 싫으면 I'm not okay with ~."
+          "note": "I'm fine with ~도 같은 뜻. 싫으면 I'm not okay with ~.",
+          "pron": "아임 오케이 위드 → 오-KAY에 강세, with는 짧게"
         },
         {
           "day": 9,
@@ -238,7 +246,8 @@
           ],
           "form": "I'm happy with + 명사",
           "use": "결과·물건이 마음에 들고 만족스러울 때. 기쁨보다 '만족'에 가까워요.",
-          "note": "업무 피드백에 자주 써요: I'm happy with the draft."
+          "note": "업무 피드백에 자주 써요: I'm happy with the draft.",
+          "pron": "아임 해피 위드 → HAP에 강세, '해피윋'"
         },
         {
           "day": 10,
@@ -264,7 +273,8 @@
           ],
           "form": "I'm busy with + 명사",
           "use": "바쁜 이유를 함께 말할 때. 일정 거절할 때 핑계로도 자연스러워요.",
-          "note": "동사를 쓰면 I'm busy -ing (I'm busy cooking). with 뒤엔 명사."
+          "note": "동사를 쓰면 I'm busy -ing (I'm busy cooking). with 뒤엔 명사.",
+          "pron": "아임 비지 위드 → BUS에 강세, '비지윋'"
         },
         {
           "day": 11,
@@ -290,7 +300,8 @@
           ],
           "form": "I'm done with + 명사",
           "use": "일을 다 끝냈을 때, 또는 사람·관계를 끝낼 때(걔랑은 끝이야).",
-          "note": "I'm done! 만 말해도 '다 했어'. 질렸다는 뜻으로도 들릴 수 있어요."
+          "note": "I'm done! 만 말해도 '다 했어'. 질렸다는 뜻으로도 들릴 수 있어요.",
+          "pron": "아임 던 위드 → DONE에 강세, '던윋'"
         },
         {
           "day": 12,
@@ -316,7 +327,8 @@
           ],
           "form": "I'm worried about + 명사 / -ing",
           "use": "걱정거리를 말할 때. 사람·일·상황 다 돼요.",
-          "note": "Don't worry about it(신경 쓰지 마)도 같이 외우면 좋아요."
+          "note": "Don't worry about it(신경 쓰지 마)도 같이 외우면 좋아요.",
+          "pron": "아임 워리드 어바웃 → '워리더바웃'처럼 이어서, WOR에 강세"
         },
         {
           "day": 13,
@@ -342,7 +354,8 @@
           ],
           "form": "I'm excited to + 동사원형",
           "use": "앞으로 할 일이 기대되고 설렐 때. 새 일·여행·만남.",
-          "note": "명사가 오면 I'm excited about ~. exciting(신나게 하는)과 구별."
+          "note": "명사가 오면 I'm excited about ~. exciting(신나게 하는)과 구별.",
+          "pron": "아임 익사이티드 투 → ex-CI-ted, '익싸이릿 투'처럼 t가 부드럽게"
         },
         {
           "day": 14,
@@ -368,7 +381,8 @@
           ],
           "form": "I'm here to + 동사원형",
           "use": "방문 목적을 밝힐 때. 가게·병원·안내데스크·회사 로비에서 첫마디.",
-          "note": "명사로 말하면 I'm here for ~ (I'm here for the interview)."
+          "note": "명사로 말하면 I'm here for ~ (I'm here for the interview).",
+          "pron": "아임 히어 투 → '히어투' 한 덩어리"
         },
         {
           "day": 15,
@@ -394,7 +408,8 @@
           ],
           "form": "I'm about to + 동사원형",
           "use": "바로 직전, '막 ~하려던 참'일 때. 전화 받으며 자주 써요.",
-          "note": "be going to보다 훨씬 임박한 일. 지금 몇 초~몇 분 안."
+          "note": "be going to보다 훨씬 임박한 일. 지금 몇 초~몇 분 안.",
+          "pron": "아임 어바웃 투 → '어바웃투'가 '어바우투'처럼"
         },
         {
           "day": 16,
@@ -420,7 +435,8 @@
           ],
           "form": "I'm ready to + 동사원형",
           "use": "준비가 끝나 바로 할 수 있을 때. 주문·출발·발표.",
-          "note": "명사가 오면 I'm ready for ~ (I'm ready for the test)."
+          "note": "명사가 오면 I'm ready for ~ (I'm ready for the test).",
+          "pron": "아임 레디 투 → RED에 강세, '레리투'처럼 부드럽게"
         },
         {
           "day": 17,
@@ -446,7 +462,8 @@
           ],
           "form": "I'm free to + 동사원형",
           "use": "시간이 비어서 할 수 있을 때. 약속 잡을 때 유용.",
-          "note": "그냥 '시간 있어' 는 I'm free. 언제인지 붙이면 I'm free on Friday."
+          "note": "그냥 '시간 있어' 는 I'm free. 언제인지 붙이면 I'm free on Friday.",
+          "pron": "아임 프리 투 → FREE에 강세"
         },
         {
           "day": 18,
@@ -472,7 +489,8 @@
           ],
           "form": "I'm sorry to + 동사원형",
           "use": "~해서 미안할 때, 또는 안 좋은 소식에 유감을 표할 때.",
-          "note": "I'm sorry to hear that = '저런, 안됐다'. 위로의 단골 표현."
+          "note": "I'm sorry to hear that = '저런, 안됐다'. 위로의 단골 표현.",
+          "pron": "아임 쏘리 투 → SOR에 강세, '쏘리투'"
         }
       ]
     },
@@ -504,7 +522,8 @@
           ],
           "form": "I'm looking for + 명사",
           "use": "물건·사람·장소·일자리를 찾고 있을 때. 가게에서 점원에게도.",
-          "note": "찾아냈으면 find (I found it). look for는 '찾는 중'."
+          "note": "찾아냈으면 find (I found it). look for는 '찾는 중'.",
+          "pron": "아임 루킹 포 → '루킹퍼', for는 '퍼'로 약하게"
         },
         {
           "day": 20,
@@ -530,7 +549,8 @@
           ],
           "form": "I'm waiting for + 명사(사람·것)",
           "use": "누군가·무언가를 기다리는 중일 때.",
-          "note": "for를 빼먹는 실수가 많아요. wait for + 대상."
+          "note": "for를 빼먹는 실수가 많아요. wait for + 대상.",
+          "pron": "아임 웨이팅 포 → '웨이링퍼'처럼 t가 부드럽게"
         },
         {
           "day": 21,
@@ -556,7 +576,8 @@
           ],
           "form": "I'm preparing for + 명사",
           "use": "시험·여행·행사처럼 다가오는 일을 대비할 때.",
-          "note": "음식·서류 자체를 준비하면 for 없이 I'm preparing dinner."
+          "note": "음식·서류 자체를 준비하면 for 없이 I'm preparing dinner.",
+          "pron": "아임 프리페어링 포 → pre-PAIR-ing, for는 '퍼'"
         },
         {
           "day": 22,
@@ -582,7 +603,8 @@
           ],
           "form": "I'm working on + 명사",
           "use": "작업 중인 일, 꾸준히 다듬는 실력(working on my English).",
-          "note": "업무 진행 상황 공유에 최고: I'm working on it(하는 중이에요)."
+          "note": "업무 진행 상황 공유에 최고: I'm working on it(하는 중이에요).",
+          "pron": "아임 워킹 온 → '워킹온'을 이어서 '워키논'"
         },
         {
           "day": 23,
@@ -608,7 +630,8 @@
           ],
           "form": "I'm thinking about + 명사 / -ing",
           "use": "고민 중이거나 '~할까 생각 중'일 때. 결정 전의 느낌.",
-          "note": "-ing가 오면 계획을 살짝 내비침: I'm thinking about quitting."
+          "note": "-ing가 오면 계획을 살짝 내비침: I'm thinking about quitting.",
+          "pron": "아임 띵킹 어바웃 → '띵킹어바웃'을 이어서 '띵키너바웃'"
         },
         {
           "day": 24,
@@ -634,7 +657,8 @@
           ],
           "form": "I'm dealing with + 명사",
           "use": "골치 아픈 일·문제·사람을 처리하거나 겪고 있을 때.",
-          "note": "업무에서 '처리 중' 은 handle도 써요. deal with는 힘든 느낌이 더 있어요."
+          "note": "업무에서 '처리 중' 은 handle도 써요. deal with는 힘든 느낌이 더 있어요.",
+          "pron": "아임 딜링 위드 → DEAL에 강세, '딜링윋'"
         },
         {
           "day": 25,
@@ -660,7 +684,8 @@
           ],
           "form": "I'm looking forward to + 명사 / -ing",
           "use": "다가올 일이 기대될 때. 메일 끝맺음 단골.",
-          "note": "여기 to는 전치사! 동사는 -ing: looking forward to seeing you."
+          "note": "여기 to는 전치사! 동사는 -ing: looking forward to seeing you.",
+          "pron": "아임 루킹 포워드 투 → for-WARD, '루킹 포워투'처럼 d가 거의 안 들림"
         },
         {
           "day": 26,
@@ -686,7 +711,8 @@
           ],
           "form": "I'm trying to + 동사원형",
           "use": "노력 중이거나 '~하려는 중'일 때. 방해받을 때도 (I'm trying to sleep).",
-          "note": "try -ing는 '시험 삼아 해 보다'로 뜻이 달라요."
+          "note": "try -ing는 '시험 삼아 해 보다'로 뜻이 달라요.",
+          "pron": "아임 트라잉 투 → TRY에 강세, '트라잉투'"
         },
         {
           "day": 27,
@@ -712,7 +738,8 @@
           ],
           "form": "I'm getting + 형용사",
           "use": "점점 그렇게 되어 가는 변화. hungry, tired, better, used to ~.",
-          "note": "get used to + 명사/-ing = 익숙해지다. 변화가 진행 중인 느낌."
+          "note": "get used to + 명사/-ing = 익숙해지다. 변화가 진행 중인 느낌.",
+          "pron": "아임 게팅 → '게링'처럼 t가 부드럽게"
         }
       ]
     },
@@ -744,7 +771,8 @@
           ],
           "form": "I'm going to + 동사원형",
           "use": "이미 마음먹은 계획을 말할 때. 말할 땐 I'm gonna.",
-          "note": "방금 정한 일이면 I'll. 계획이 정해졌으면 going to."
+          "note": "방금 정한 일이면 I'll. 계획이 정해졌으면 going to.",
+          "pron": "아임 고잉 투 → 말할 땐 '아임 거나(gonna)'로 많이 줄여요"
         },
         {
           "day": 29,
@@ -770,7 +798,8 @@
           ],
           "form": "I'll + 동사원형",
           "use": "말하는 그 순간 정한 일, 약속, 제안 (내가 할게).",
-          "note": "이미 계획된 일은 going to가 더 자연스러워요."
+          "note": "이미 계획된 일은 going to가 더 자연스러워요.",
+          "pron": "아일 → 'I will'을 '아일' 한 음절로"
         },
         {
           "day": 30,
@@ -796,7 +825,8 @@
           ],
           "form": "I don't think I'll + 동사원형",
           "use": "아마 안 할 것 같을 때. 부드러운 거절에도 좋아요.",
-          "note": "영어는 부정을 앞으로: I think I won't (X 어색) → I don't think I'll (O)."
+          "note": "영어는 부정을 앞으로: I think I won't (X 어색) → I don't think I'll (O).",
+          "pron": "아이 돈 띵크 아일 → DON'T와 THINK에 강세, '돈띵카일'"
         },
         {
           "day": 31,
@@ -822,7 +852,8 @@
           ],
           "form": "I won't be + 장소 / 형용사",
           "use": "미래에 그곳에 없거나 그 상태가 아닐 때. 불참·지각 알림.",
-          "note": "won't = will not. I won't be long = 금방 올게."
+          "note": "won't = will not. I won't be long = 금방 올게.",
+          "pron": "아이 원트 비 → WON'T에 강세, 'want'(원트)와 헷갈리지 않게 '오운트'"
         },
         {
           "day": 32,
@@ -848,7 +879,8 @@
           ],
           "form": "I'll be + -ing",
           "use": "미래 그 시점에 '하고 있는 중'일 모습. 일정 공유에 좋아요.",
-          "note": "I'll be waiting = 기다리고 있을게. 정중한 예고처럼 들려요."
+          "note": "I'll be waiting = 기다리고 있을게. 정중한 예고처럼 들려요.",
+          "pron": "아일 비 → '아일비' 한 덩어리, 뒤 -ing 동사에 강세"
         },
         {
           "day": 33,
@@ -874,7 +906,8 @@
           ],
           "form": "I'm planning to + 동사원형",
           "use": "계획을 세워 둔 일. going to보다 계획했다는 느낌이 강해요.",
-          "note": "명사면 I'm planning a trip. 아직 확정 전이면 thinking about."
+          "note": "명사면 I'm planning a trip. 아직 확정 전이면 thinking about.",
+          "pron": "아임 플래닝 투 → PLAN에 강세, '플래닝투'"
         }
       ]
     },
@@ -906,7 +939,8 @@
           ],
           "form": "I want + 명사",
           "use": "원하는 것·필요한 것을 바로 말할 때.",
-          "note": "가게·식당에서는 I'd like ~가 더 정중해요."
+          "note": "가게·식당에서는 I'd like ~가 더 정중해요.",
+          "pron": "아이 원트 → WANT에 강세, 뒤 명사도 또렷하게"
         },
         {
           "day": 35,
@@ -932,7 +966,8 @@
           ],
           "form": "I want to + 동사원형",
           "use": "하고 싶은 일을 말할 때. 말할 땐 I wanna.",
-          "note": "상대에게 '~하길 원해'는 I want you to ~."
+          "note": "상대에게 '~하길 원해'는 I want you to ~.",
+          "pron": "아이 원트 투 → 말할 땐 '아이 워너(wanna)'로 많이 줄여요"
         },
         {
           "day": 36,
@@ -958,7 +993,8 @@
           ],
           "form": "I like your + 명사",
           "use": "상대의 옷·머리·아이디어를 칭찬할 때. 대화 첫마디로 좋아요.",
-          "note": "더 강하게: I love your ~. 칭찬받으면 Thanks!로 받기."
+          "note": "더 강하게: I love your ~. 칭찬받으면 Thanks!로 받기.",
+          "pron": "아이 라이크 유어 → '라익큐어'처럼 이어서"
         },
         {
           "day": 37,
@@ -984,7 +1020,8 @@
           ],
           "form": "I like to + 동사원형",
           "use": "습관처럼 즐겨 하는 일, 선호하는 방식.",
-          "note": "일상 대화에선 I like -ing와 거의 같아요."
+          "note": "일상 대화에선 I like -ing와 거의 같아요.",
+          "pron": "아이 라이크 투 → '라익투', LIKE에 강세"
         },
         {
           "day": 38,
@@ -1010,7 +1047,8 @@
           ],
           "form": "I like + -ing",
           "use": "취미·즐기는 활동 자체를 말할 때.",
-          "note": "like to와 거의 같은 뜻. 둘 다 맞아요."
+          "note": "like to와 거의 같은 뜻. 둘 다 맞아요.",
+          "pron": "아이 라이크 → '라익' 뒤 -ing 동사에 강세"
         },
         {
           "day": 39,
@@ -1036,7 +1074,8 @@
           ],
           "form": "I have time to + 동사원형",
           "use": "~할 시간적 여유가 있을 때.",
-          "note": "없으면 I don't have time to ~. '잠깐 시간 돼?'는 Do you have a minute?"
+          "note": "없으면 I don't have time to ~. '잠깐 시간 돼?'는 Do you have a minute?",
+          "pron": "아이 해브 타임 투 → TIME에 강세, '해브타임투'"
         },
         {
           "day": 40,
@@ -1062,7 +1101,8 @@
           ],
           "form": "I have trouble + -ing",
           "use": "~하는 게 잘 안 되고 힘들 때. 수면·이해·집중.",
-          "note": "to를 넣지 않아요: trouble sleeping (O), trouble to sleep (X)."
+          "note": "to를 넣지 않아요: trouble sleeping (O), trouble to sleep (X).",
+          "pron": "아이 해브 트러블 → TROU-ble에 강세, '트러블'의 블은 짧게"
         },
         {
           "day": 41,
@@ -1088,7 +1128,8 @@
           ],
           "form": "You make me + 형용사 / 동사원형",
           "use": "상대 때문에 내 기분·행동이 그렇게 될 때.",
-          "note": "make me 뒤 동사는 원형: You make me laugh (O), to laugh (X)."
+          "note": "make me 뒤 동사는 원형: You make me laugh (O), to laugh (X).",
+          "pron": "유 메이크 미 → MAKE에 강세, '메익미'"
         },
         {
           "day": 42,
@@ -1114,7 +1155,8 @@
           ],
           "form": "Make sure to + 동사원형",
           "use": "꼭 챙기라고 당부할 때. 업무 지시·가족 잔소리.",
-          "note": "Make sure you ~도 같은 뜻. 확인했으면 I made sure."
+          "note": "Make sure you ~도 같은 뜻. 확인했으면 I made sure.",
+          "pron": "메이크 슈어 투 → SURE에 강세, '메익슈어투'"
         },
         {
           "day": 43,
@@ -1140,7 +1182,8 @@
           ],
           "form": "I'll get + 명사",
           "use": "내가 가져오거나 받아 오겠다고 나설 때.",
-          "note": "전화·초인종이 울리면 I'll get it! (내가 받을게)."
+          "note": "전화·초인종이 울리면 I'll get it! (내가 받을게).",
+          "pron": "아일 겟 → '아일겟', 뒤 명사가 'the'로 시작하면 '게더'처럼"
         },
         {
           "day": 44,
@@ -1166,7 +1209,8 @@
           ],
           "form": "I get to + 동사원형",
           "use": "좋은 기회가 생겨 '~하게 됐다'는 기쁨.",
-          "note": "have to(해야 한다)와 반대 느낌. 의무가 아니라 특권."
+          "note": "have to(해야 한다)와 반대 느낌. 의무가 아니라 특권.",
+          "pron": "아이 겟 투 → '게투'처럼 t가 하나로"
         },
         {
           "day": 45,
@@ -1192,7 +1236,8 @@
           ],
           "form": "I got + 명사",
           "use": "샀다·받았다·얻었다를 한 번에. 일상에서 buy·receive보다 훨씬 많이 써요.",
-          "note": "I got it = 알겠어. I got a promotion = 승진했어."
+          "note": "I got it = 알겠어. I got a promotion = 승진했어.",
+          "pron": "아이 갓 → '아이갓', 뒤 a와 이어 '가러'"
         },
         {
           "day": 46,
@@ -1218,7 +1263,8 @@
           ],
           "form": "Let's + 동사원형",
           "use": "같이 하자고 제안할 때.",
-          "note": "하지 말자는 Let's not ~. 더 부드럽게는 Why don't we ~?"
+          "note": "하지 말자는 Let's not ~. 더 부드럽게는 Why don't we ~?",
+          "pron": "렛츠 → '렛츠' 한 음절, 뒤 동사에 강세"
         },
         {
           "day": 47,
@@ -1244,7 +1290,8 @@
           ],
           "form": "Let me + 동사원형",
           "use": "내가 하겠다고 나서거나 허락을 구할 때.",
-          "note": "Let me think = 생각 좀 해 볼게. Let me know = 알려 줘."
+          "note": "Let me think = 생각 좀 해 볼게. Let me know = 알려 줘.",
+          "pron": "렛 미 → '렘미'처럼 t가 거의 안 들림"
         },
         {
           "day": 48,
@@ -1270,7 +1317,8 @@
           ],
           "form": "I feel + 형용사",
           "use": "지금 몸·마음 상태를 말할 때.",
-          "note": "부사가 아니라 형용사: I feel good (O), I feel well은 '몸이 괜찮다'."
+          "note": "부사가 아니라 형용사: I feel good (O), I feel well은 '몸이 괜찮다'.",
+          "pron": "아이 필 → FEEL에 강세, 뒤 형용사도 또렷하게"
         },
         {
           "day": 49,
@@ -1296,7 +1344,8 @@
           ],
           "form": "I feel like + 문장 / -ing",
           "use": "문장이 오면 '~인 것 같아', -ing가 오면 '~하고 싶어'.",
-          "note": "I feel like a pizza처럼 명사도 '먹고 싶다'로 써요."
+          "note": "I feel like a pizza처럼 명사도 '먹고 싶다'로 써요.",
+          "pron": "아이 필 라이크 → '필라익', LIKE 뒤 내용에 강세"
         },
         {
           "day": 50,
@@ -1322,7 +1371,8 @@
           ],
           "form": "I don't feel like + -ing",
           "use": "~하고 싶지 않을 때, 그럴 기분이 아닐 때.",
-          "note": "핑계 없이 솔직한 거절. 정중하게는 I'm not really in the mood."
+          "note": "핑계 없이 솔직한 거절. 정중하게는 I'm not really in the mood.",
+          "pron": "아이 돈 필 라이크 → DON'T에 강세, '돈필라익'"
         },
         {
           "day": 51,
@@ -1348,7 +1398,8 @@
           ],
           "form": "Feel free to + 동사원형",
           "use": "편하게 하라고 권할 때. 손님 응대·메일 끝맺음.",
-          "note": "Feel free to contact me = 언제든 연락 주세요. 아주 자주 써요."
+          "note": "Feel free to contact me = 언제든 연락 주세요. 아주 자주 써요.",
+          "pron": "필 프리 투 → FREE에 강세, '필프리투'"
         },
         {
           "day": 52,
@@ -1374,7 +1425,8 @@
           ],
           "form": "It takes + 시간 + (to 동사)",
           "use": "걸리는 시간이나 필요한 것을 말할 때.",
-          "note": "사람을 넣으면 It takes me 10 minutes (나는 10분 걸려)."
+          "note": "사람을 넣으면 It takes me 10 minutes (나는 10분 걸려).",
+          "pron": "잇 테익스 → '이테익스'처럼 t가 약하게"
         },
         {
           "day": 53,
@@ -1400,7 +1452,8 @@
           ],
           "form": "I'll take you to + 장소",
           "use": "누군가를 데려다주거나 안내할 때.",
-          "note": "take는 데려가기, bring은 이쪽으로 데려오기."
+          "note": "take는 데려가기, bring은 이쪽으로 데려오기.",
+          "pron": "아일 테이큐 투 → take you가 '테이큐'로 붙어요"
         }
       ]
     },
@@ -1432,7 +1485,8 @@
           ],
           "form": "I'd like + 명사",
           "use": "정중하게 원하는 것을 말할 때. 식당·가게 주문의 기본.",
-          "note": "I'd = I would. I want보다 훨씬 공손해요."
+          "note": "I'd = I would. I want보다 훨씬 공손해요.",
+          "pron": "아이드 라이크 → '아이(드)라익', d는 거의 안 들림"
         },
         {
           "day": 55,
@@ -1458,7 +1512,8 @@
           ],
           "form": "I'd like to + 동사원형",
           "use": "정중하게 하고 싶은 일을 말할 때. 예약·회의·소개.",
-          "note": "I want to의 공손한 버전. 업무 자리에서 기본."
+          "note": "I want to의 공손한 버전. 업무 자리에서 기본.",
+          "pron": "아이드 라이크 투 → '아이라익투', d는 살짝만"
         },
         {
           "day": 56,
@@ -1484,7 +1539,8 @@
           ],
           "form": "I might + 동사원형",
           "use": "확실하지 않은 가능성(50% 정도).",
-          "note": "may보다 더 불확실한 느낌. 거절을 흐릴 때도 써요."
+          "note": "may보다 더 불확실한 느낌. 거절을 흐릴 때도 써요.",
+          "pron": "아이 마잇 → MIGHT의 t는 멈추듯 짧게"
         },
         {
           "day": 57,
@@ -1510,7 +1566,8 @@
           ],
           "form": "I could + 동사원형",
           "use": "제안을 부드럽게 꺼낼 때, 가능하다고 말할 때.",
-          "note": "If you want를 붙이면 친절한 제안: I could help, if you want."
+          "note": "If you want를 붙이면 친절한 제안: I could help, if you want.",
+          "pron": "아이 쿠드 → '아이쿳', could의 l은 소리 안 남"
         },
         {
           "day": 58,
@@ -1536,7 +1593,8 @@
           ],
           "form": "I should + 동사원형",
           "use": "그게 맞겠다, 해야겠다는 스스로의 판단.",
-          "note": "must·have to보다 약해요. 조언하면 You should ~."
+          "note": "must·have to보다 약해요. 조언하면 You should ~.",
+          "pron": "아이 슈드 → '아이슛', should의 l은 소리 안 남"
         },
         {
           "day": 59,
@@ -1562,7 +1620,8 @@
           ],
           "form": "That would be + 형용사",
           "use": "상대 제안에 '그러면 ~하겠네요'라고 반응할 때.",
-          "note": "That would be great! 는 통째로 외워 두기. 줄이면 That'd be."
+          "note": "That would be great! 는 통째로 외워 두기. 줄이면 That'd be.",
+          "pron": "댓 우드 비 → '대루드비'처럼 that would가 부드럽게 이어짐"
         }
       ]
     },
@@ -1594,7 +1653,8 @@
           ],
           "form": "Do you mind if I + 동사?",
           "use": "정중하게 허락을 구할 때.",
-          "note": "mind = 꺼리다. 괜찮다는 대답은 No, not at all / Go ahead."
+          "note": "mind = 꺼리다. 괜찮다는 대답은 No, not at all / Go ahead.",
+          "pron": "두 유 마인드 이프 아이 → '두유 마인디파이'처럼 이어서"
         },
         {
           "day": 61,
@@ -1620,7 +1680,8 @@
           ],
           "form": "Can you + 동사원형?",
           "use": "부탁하거나 할 수 있는지 물을 때.",
-          "note": "더 공손하게는 Could you ~? 업무 부탁은 Could you가 안전해요."
+          "note": "더 공손하게는 Could you ~? 업무 부탁은 Could you가 안전해요.",
+          "pron": "캔 유 → '캐뉴'처럼 이어서"
         },
         {
           "day": 62,
@@ -1646,7 +1707,8 @@
           ],
           "form": "Can I get + 명사?",
           "use": "카페·식당에서 주문하거나 받을 수 있는지 물을 때.",
-          "note": "원어민 주문의 기본. Can I have ~?도 같은 뜻."
+          "note": "원어민 주문의 기본. Can I have ~?도 같은 뜻.",
+          "pron": "캔 아이 겟 → '캐나이겟'처럼 이어서"
         },
         {
           "day": 63,
@@ -1672,7 +1734,8 @@
           ],
           "form": "Would you like to + 동사원형?",
           "use": "정중하게 제안·초대할 때.",
-          "note": "명사면 Would you like some coffee? Do you want to보다 공손."
+          "note": "명사면 Would you like some coffee? Do you want to보다 공손.",
+          "pron": "우쥬 라이크 투 → would you가 '우쥬'로 붙어요"
         },
         {
           "day": 64,
@@ -1698,7 +1761,8 @@
           ],
           "form": "Should I + 동사원형?",
           "use": "상대 의견을 물을 때 (~하는 게 좋을까?).",
-          "note": "의문사와 함께: What should I ~? Where should I ~?"
+          "note": "의문사와 함께: What should I ~? Where should I ~?",
+          "pron": "슈드 아이 → '슈다이'처럼 이어서"
         },
         {
           "day": 65,
@@ -1724,7 +1788,8 @@
           ],
           "form": "May I + 동사원형?",
           "use": "아주 정중하게 허락을 구할 때. 손님 응대·처음 보는 사람.",
-          "note": "Can I보다 격식 있어요. 친구 사이엔 Can I가 자연스러워요."
+          "note": "Can I보다 격식 있어요. 친구 사이엔 Can I가 자연스러워요.",
+          "pron": "메이 아이 → '메이아이', 공손하게 올려 말하기"
         }
       ]
     },
@@ -1756,7 +1821,8 @@
           ],
           "form": "Are you good at + 명사 / -ing?",
           "use": "상대가 잘하는지 물을 때.",
-          "note": "대답: Yes, I'm pretty good at it. / Not really."
+          "note": "대답: Yes, I'm pretty good at it. / Not really.",
+          "pron": "아 유 굿 앳 → '아유 구랫'처럼 이어서"
         },
         {
           "day": 67,
@@ -1782,7 +1848,8 @@
           ],
           "form": "Are you interested in + 명사 / -ing?",
           "use": "관심을 물을 때. -ing가 오면 '~할 생각 있어?'라는 제안.",
-          "note": "업무 제안에 정중하게 쓰기 좋아요."
+          "note": "업무 제안에 정중하게 쓰기 좋아요.",
+          "pron": "아 유 인터레스티드 인 → '인터레스티딘'처럼 이어서"
         },
         {
           "day": 68,
@@ -1808,7 +1875,8 @@
           ],
           "form": "Are you excited to + 동사원형?",
           "use": "다가올 일이 기대되는지 물을 때.",
-          "note": "명사면 Are you excited about ~?"
+          "note": "명사면 Are you excited about ~?",
+          "pron": "아 유 익사이티드 투 → ex-CI-ted에 강세"
         },
         {
           "day": 69,
@@ -1834,7 +1902,8 @@
           ],
           "form": "Are you ready to + 동사원형?",
           "use": "준비됐는지 물을 때. 식당에선 '주문하시겠어요?'",
-          "note": "명사면 Are you ready for ~?"
+          "note": "명사면 Are you ready for ~?",
+          "pron": "아 유 레디 투 → '아유 레리투'처럼 부드럽게"
         },
         {
           "day": 70,
@@ -1860,7 +1929,8 @@
           ],
           "form": "Are you free to + 동사원형?",
           "use": "시간 되는지 물으며 약속을 잡을 때.",
-          "note": "간단히 Are you free tonight? 도 자주 써요."
+          "note": "간단히 Are you free tonight? 도 자주 써요.",
+          "pron": "아 유 프리 투 → FREE에 강세, 끝을 올려서"
         },
         {
           "day": 71,
@@ -1886,7 +1956,8 @@
           ],
           "form": "Are you going to + 동사원형?",
           "use": "상대의 계획을 물을 때. 말할 땐 Are you gonna.",
-          "note": "장소로 가는지 물을 땐 to 뒤 명사: Are you going to the party?"
+          "note": "장소로 가는지 물을 땐 to 뒤 명사: Are you going to the party?",
+          "pron": "아 유 고잉 투 → 말할 땐 '아유 거나'로 많이 줄여요"
         },
         {
           "day": 72,
@@ -1912,7 +1983,8 @@
           ],
           "form": "Are you trying to + 동사원형?",
           "use": "상대의 의도를 확인할 때. 말투에 따라 따지는 느낌.",
-          "note": "부드럽게 물으려면 앞에 Oh, 를 붙이고 웃으며."
+          "note": "부드럽게 물으려면 앞에 Oh, 를 붙이고 웃으며.",
+          "pron": "아 유 트라잉 투 → TRY에 강세"
         },
         {
           "day": 73,
@@ -1938,7 +2010,8 @@
           ],
           "form": "Are you waiting for + 명사?",
           "use": "누군가를 기다리는지 물을 때. 줄 서 있을 때도.",
-          "note": "for 꼭 넣기. 대답: Yes, I'm waiting for my friend."
+          "note": "for 꼭 넣기. 대답: Yes, I'm waiting for my friend.",
+          "pron": "아 유 웨이팅 포 → '웨이링퍼'처럼 부드럽게"
         },
         {
           "day": 74,
@@ -1964,7 +2037,8 @@
           ],
           "form": "Are you looking for + 명사?",
           "use": "뭘 찾는지 물을 때. 점원의 첫마디.",
-          "note": "도와주겠다는 뜻이 담겨요. 대답: I'm just looking(그냥 보는 중)."
+          "note": "도와주겠다는 뜻이 담겨요. 대답: I'm just looking(그냥 보는 중).",
+          "pron": "아 유 루킹 포 → '루킹퍼', for는 약하게"
         },
         {
           "day": 75,
@@ -1990,7 +2064,8 @@
           ],
           "form": "Aren't you + 형용사?",
           "use": "당연히 그럴 것 같은데 아닌지 놀라며 확인할 때.",
-          "note": "대답은 사실 기준: 추우면 Yes, 안 추우면 No. 한국어와 반대로 느껴져요."
+          "note": "대답은 사실 기준: 추우면 Yes, 안 추우면 No. 한국어와 반대로 느껴져요.",
+          "pron": "안츄 → aren't you가 '안츄'로 붙어요"
         },
         {
           "day": 76,
@@ -2016,7 +2091,8 @@
           ],
           "form": "Do you want + 명사?",
           "use": "필요한지 묻거나 '~ 줄까?'라고 권할 때.",
-          "note": "정중하게는 Would you like ~?"
+          "note": "정중하게는 Would you like ~?",
+          "pron": "두 유 원트 → 말할 땐 '두유 원'처럼 t가 약해요"
         },
         {
           "day": 77,
@@ -2042,7 +2118,8 @@
           ],
           "form": "Do you want to + 동사원형?",
           "use": "같이 하자고 제안할 때 (~할래?). 말할 땐 wanna.",
-          "note": "Do you want me to ~? = 내가 ~해 줄까?"
+          "note": "Do you want me to ~? = 내가 ~해 줄까?",
+          "pron": "두 유 원트 투 → 말할 땐 '두유 워너(wanna)'"
         },
         {
           "day": 78,
@@ -2068,7 +2145,8 @@
           ],
           "form": "Do you have + 명사?",
           "use": "물건이 있는지, 시간이 되는지 물을 때.",
-          "note": "Do you have a minute? = 잠깐 시간 돼?"
+          "note": "Do you have a minute? = 잠깐 시간 돼?",
+          "pron": "두 유 해브 → '두유 해브', HAVE는 약하게, 뒤 명사에 강세"
         },
         {
           "day": 79,
@@ -2094,7 +2172,8 @@
           ],
           "form": "Do you like + 명사?",
           "use": "좋아하는지, 마음에 드는지 물을 때.",
-          "note": "새 물건·장소에 대한 소감을 물을 때도 써요."
+          "note": "새 물건·장소에 대한 소감을 물을 때도 써요.",
+          "pron": "두 유 라이크 → '두유 라익', 뒤 명사에 강세"
         },
         {
           "day": 80,
@@ -2120,7 +2199,8 @@
           ],
           "form": "Do you like to + 동사원형?",
           "use": "평소 즐겨 하는지 취향을 물을 때.",
-          "note": "Do you like -ing?도 같은 뜻."
+          "note": "Do you like -ing?도 같은 뜻.",
+          "pron": "두 유 라이크 투 → '두유 라익투'"
         },
         {
           "day": 81,
@@ -2146,7 +2226,8 @@
           ],
           "form": "Do you think + 문장?",
           "use": "상대 생각·예상을 물을 때.",
-          "note": "think 뒤에 문장이 통째로: Do you think it'll rain?"
+          "note": "think 뒤에 문장이 통째로: Do you think it'll rain?",
+          "pron": "두 유 띵크 → THINK에 강세, '두유띵크'"
         },
         {
           "day": 82,
@@ -2172,7 +2253,8 @@
           ],
           "form": "Do you usually + 동사원형?",
           "use": "평소 습관을 물을 때.",
-          "note": "대답에 빈도 부사: always, usually, sometimes, rarely."
+          "note": "대답에 빈도 부사: always, usually, sometimes, rarely.",
+          "pron": "두 유 유주얼리 → U-su-al-ly '유주얼리', U에 강세"
         }
       ]
     },
@@ -2204,7 +2286,8 @@
           ],
           "form": "What are you going to + 동사원형?",
           "use": "상대 계획의 '내용'을 물을 때.",
-          "note": "Are you going to ~?는 예/아니오, What are you going to ~?는 내용."
+          "note": "Are you going to ~?는 예/아니오, What are you going to ~?는 내용.",
+          "pron": "왓 아 유 고잉 투 → '와라유 거나'처럼 줄여서"
         },
         {
           "day": 84,
@@ -2230,7 +2313,8 @@
           ],
           "form": "What should I + 동사원형?",
           "use": "고민될 때 조언을 구할 때.",
-          "note": "Where/When/Who should I ~?로 바꿔 쓰면 질문이 다 돼요."
+          "note": "Where/When/Who should I ~?로 바꿔 쓰면 질문이 다 돼요.",
+          "pron": "왓 슈드 아이 → '왓슈다이'처럼 이어서"
         },
         {
           "day": 85,
@@ -2256,7 +2340,8 @@
           ],
           "form": "What makes you + 동사원형?",
           "use": "Why보다 부드럽게 이유를 물을 때.",
-          "note": "What makes you say that? = 왜 그렇게 말해? (따지지 않는 느낌)"
+          "note": "What makes you say that? = 왜 그렇게 말해? (따지지 않는 느낌)",
+          "pron": "왓 메익스 유 → '왓메익슈'처럼 이어서"
         },
         {
           "day": 86,
@@ -2282,7 +2367,8 @@
           ],
           "form": "What about + 명사 / -ing?",
           "use": "'~는요?'라고 빠진 것을 짚거나 상대 의견을 물을 때.",
-          "note": "제안은 How about이 더 자연스러워요. What about은 '그건 어떡해?' 느낌도."
+          "note": "제안은 How about이 더 자연스러워요. What about은 '그건 어떡해?' 느낌도.",
+          "pron": "왓 어바웃 → '와러바웃'처럼 t가 부드럽게"
         },
         {
           "day": 87,
@@ -2308,7 +2394,8 @@
           ],
           "form": "What kind of + 명사?",
           "use": "어떤 종류·스타일인지 물으며 대화를 넓힐 때.",
-          "note": "What kind of music ~? 처럼 뒤에 질문 문장이 붙어요."
+          "note": "What kind of music ~? 처럼 뒤에 질문 문장이 붙어요.",
+          "pron": "왓 카인드 오브 → '왓카인더브'처럼 이어서"
         },
         {
           "day": 88,
@@ -2334,7 +2421,8 @@
           ],
           "form": "Who is your + 명사?",
           "use": "그 사람이 누구인지 물을 때. favorite와 짝꿍.",
-          "note": "Who's your favorite ~? 로 줄여 말해요."
+          "note": "Who's your favorite ~? 로 줄여 말해요.",
+          "pron": "후즈 유어 → who is가 '후즈'로 줄어요"
         },
         {
           "day": 89,
@@ -2360,7 +2448,8 @@
           ],
           "form": "Who wants to + 동사원형?",
           "use": "여럿에게 '~할 사람?' 하고 물을 때.",
-          "note": "대답: Me! / I do!"
+          "note": "대답: Me! / I do!",
+          "pron": "후 원츠 투 → WANTS에 강세, '후원츠투'"
         },
         {
           "day": 90,
@@ -2386,7 +2475,8 @@
           ],
           "form": "When do you + 동사원형?",
           "use": "평소·반복되는 일의 시간을 물을 때.",
-          "note": "한 번 있었던 일은 When did you ~?"
+          "note": "한 번 있었던 일은 When did you ~?",
+          "pron": "웬 두 유 → '웬두유', 뒤 동사에 강세"
         },
         {
           "day": 91,
@@ -2412,7 +2502,8 @@
           ],
           "form": "When did you + 동사원형?",
           "use": "과거에 언제 했는지 물을 때.",
-          "note": "did 뒤엔 동사원형: When did you go (O), went (X)."
+          "note": "did 뒤엔 동사원형: When did you go (O), went (X).",
+          "pron": "웬 디쥬 → did you가 '디쥬'로 붙어요"
         },
         {
           "day": 92,
@@ -2438,7 +2529,8 @@
           ],
           "form": "Where is + 명사?",
           "use": "어디 있는지 물을 때. 길·물건 찾기.",
-          "note": "여러 개면 Where are ~? 정중하게는 Excuse me, where is ~?"
+          "note": "여러 개면 Where are ~? 정중하게는 Excuse me, where is ~?",
+          "pron": "웨어즈 → where is가 '웨어즈'로 줄어요"
         },
         {
           "day": 93,
@@ -2464,7 +2556,8 @@
           ],
           "form": "Where do you + 동사원형?",
           "use": "평소 어디서 하는지 물을 때.",
-          "note": "Where do you live/work? 는 처음 만났을 때 단골 질문."
+          "note": "Where do you live/work? 는 처음 만났을 때 단골 질문.",
+          "pron": "웨어 두 유 → '웨어두유', 뒤 동사에 강세"
         },
         {
           "day": 94,
@@ -2490,7 +2583,8 @@
           ],
           "form": "Where should I + 동사원형?",
           "use": "처음 간 곳에서 위치·방법을 물을 때.",
-          "note": "Where can I ~? 도 비슷하게 써요."
+          "note": "Where can I ~? 도 비슷하게 써요.",
+          "pron": "웨어 슈드 아이 → '웨어슈다이'처럼 이어서"
         },
         {
           "day": 95,
@@ -2516,7 +2610,8 @@
           ],
           "form": "Why don't you + 동사원형?",
           "use": "이유를 묻는 게 아니라 '~해 보는 게 어때?'라는 제안.",
-          "note": "같이 하자면 Why don't we ~? 따지는 Why do you ~?와 구별."
+          "note": "같이 하자면 Why don't we ~? 따지는 Why do you ~?와 구별.",
+          "pron": "와이 돈츄 → don't you가 '돈츄'로 붙어요"
         },
         {
           "day": 96,
@@ -2542,7 +2637,8 @@
           ],
           "form": "Why do you + 동사원형?",
           "use": "정말 이유가 궁금할 때.",
-          "note": "말투가 세면 따지는 느낌. 부드럽게는 What makes you ~?"
+          "note": "말투가 세면 따지는 느낌. 부드럽게는 What makes you ~?",
+          "pron": "와이 두 유 → WHY에 강세"
         },
         {
           "day": 97,
@@ -2568,7 +2664,8 @@
           ],
           "form": "Why should I + 동사원형?",
           "use": "억울하거나 납득이 안 될 때 '내가 왜?'.",
-          "note": "말투가 강해요. 업무에서는 Could you tell me why ~?가 안전."
+          "note": "말투가 강해요. 업무에서는 Could you tell me why ~?가 안전.",
+          "pron": "와이 슈드 아이 → '와이슈다이', SHOULD에 강세"
         },
         {
           "day": 98,
@@ -2594,7 +2691,8 @@
           ],
           "form": "How about + 명사 / -ing?",
           "use": "가볍게 제안할 때 (~는 어때?).",
-          "note": "동사는 -ing: How about meeting ~? (O), How about meet (X)."
+          "note": "동사는 -ing: How about meeting ~? (O), How about meet (X).",
+          "pron": "하우 어바웃 → '하워바웃'처럼 이어서"
         },
         {
           "day": 99,
@@ -2620,7 +2718,8 @@
           ],
           "form": "How was + 명사?",
           "use": "지나간 일의 소감을 물을 때. 대화 시작 단골.",
-          "note": "대답: It was great / fun / okay / terrible."
+          "note": "대답: It was great / fun / okay / terrible.",
+          "pron": "하우 워즈 → '하우워즈', 뒤 명사에 강세"
         },
         {
           "day": 100,
@@ -2646,7 +2745,8 @@
           ],
           "form": "How often do you + 동사원형?",
           "use": "얼마나 자주 하는지 물을 때.",
-          "note": "대답: every day, once a week, twice a month, rarely."
+          "note": "대답: every day, once a week, twice a month, rarely.",
+          "pron": "하우 오픈 두 유 → OF-ten, t는 소리 안 내는 경우가 많아요 '오픈'"
         }
       ]
     }

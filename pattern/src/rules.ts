@@ -1,5 +1,5 @@
 // 게임 규칙: 등급별 문제 종류, 정답 판정, 오늘 배울 수 있는지, 보스 출현, 퀘스트
-import { PATTERNS, CHAPTERS, CORE, EXTRA_DAYS, byDay, chapterOf, stem, stemAt, hasPattern, sameSentence, type Pattern } from './content';
+import { PATTERNS, CHAPTERS, CORE, EXTRA_DAYS, byDay, chapterOf, exList, mineOf, stem, stemAt, hasPattern, sameSentence, type Pattern } from './content';
 
 export interface Rune { day: number; stage: number; due: number; reviews: number; lapses: number; learned_at: number }
 export type Grade = 'again' | 'hard' | 'good';
@@ -37,10 +37,17 @@ export type Question =
   | { kind: 'order'; day: number; ex: number; en: string; ko: string; tiles: string[] }
   | { kind: 'speak'; day: number; ex: number; en: string; ko: string }
   | { kind: 'apply'; day: number }
-  | { kind: 'pair'; day: number; ex: number; en: string; ko: string; before: string; after: string; choices: string[]; answer: number };
+  | { kind: 'pair'; day: number; ex: number; en: string; ko: string; before: string; after: string; choices: string[]; answer: number }
+  /** 각인 1단계: 패턴을 보기 전에 먼저 말해 보기 */
+  | { kind: 'challenge'; day: number; en: string; ko: string }
+  /** 각인 3단계: 내 상황으로 바꿔 말하기 (직장 = AI가 상황 제시, 생활 = 자유) */
+  | { kind: 'swap'; day: number; scene: 'work' | 'life' }
+  /** 보스 이야기 미션 한 줄 */
+  | { kind: 'story'; day: number; en: string; ko: string; line: number };
 
 export const QUESTION_LABEL: Record<Question['kind'], string> = {
   listen: '듣고 뜻 고르기', blank: '빈칸 채우기', order: '단어 순서 맞추기', speak: '말해서 공격', apply: '응용 주문', pair: '헷갈리는 짝 대결',
+  challenge: '도전 · 먼저 말해 보기', swap: '내 상황', story: '마지막 일격 · 이야기 미션',
 };
 
 function shuffle<T>(a: T[], r: Rand): T[] {
@@ -65,12 +72,12 @@ function split(en: string, p: string) {
 }
 
 export function makeListen(day: number, ex: number, r: Rand): Question {
-  const p = byDay(day), e = p.ex[ex];
+  const p = byDay(day), e = exList(day)[ex];
   const wrong = others(day, 3, r).map((q) => q.ex[Math.floor(r() * 3)].ko);
   return { kind: 'listen', day, ex, en: e.en, ...withAnswer(e.ko, wrong, r) };
 }
 export function makeBlank(day: number, ex: number, r: Rand): Question {
-  const p = byDay(day), e = p.ex[ex], s = split(e.en, p.p);
+  const p = byDay(day), e = exList(day)[ex], s = split(e.en, p.p);
   if (!s) return makeOrder(day, ex, r);
   const mine = stem(p.p).toLowerCase();
   const pool = [pairOf(day) ? byDay(pairOf(day)) : null, ...others(day, 6, r)].filter(Boolean) as Pattern[];
@@ -78,7 +85,7 @@ export function makeBlank(day: number, ex: number, r: Rand): Question {
   return { kind: 'blank', day, ex, en: e.en, ko: e.ko, ...s, ...withAnswer(stem(p.p), wrong, r) };
 }
 export function makeOrder(day: number, ex: number, r: Rand): Question {
-  const e = byDay(day).ex[ex];
+  const e = exList(day)[ex];
   const words = e.en.split(/\s+/).filter(Boolean);
   let tiles = shuffle(words, r);
   for (let k = 0; k < 5 && tiles.join(' ') === words.join(' ') && words.length > 1; k++) tiles = shuffle(words, r);
@@ -87,17 +94,19 @@ export function makeOrder(day: number, ex: number, r: Rand): Question {
 export function makePair(day: number, ex: number, r: Rand): Question | null {
   const other = pairOf(day);
   if (!other) return null;
-  const p = byDay(day), e = p.ex[ex], s = split(e.en, p.p);
+  const p = byDay(day), e = exList(day)[ex], s = split(e.en, p.p);
   if (!s) return null;
   return { kind: 'pair', day, ex, en: e.en, ko: e.ko, ...s, ...withAnswer(stem(p.p), [stem(byDay(other).p)], r) };
 }
 
 /** 복습 문제: 등급이 오를수록 어려운 종류. 예문은 복습할 때마다 돌아가며 */
 export function reviewQuestion(rune: Rune, r: Rand): Question {
-  const ex = rune.reviews % 3, day = rune.day;
+  // 나의 문장이 있으면 복습 두 번에 한 번은 내 문장으로
+  const day = rune.day, mine = mineOf(day).length;
+  const ex = mine && rune.reviews % 2 === 1 ? 3 + (Math.floor(rune.reviews / 2) % mine) : rune.reviews % 3;
   if (rune.stage <= 0) return makeListen(day, ex, r);
   if (rune.stage === 1) return rune.reviews % 2 ? makeOrder(day, ex, r) : makeBlank(day, ex, r);
-  if (rune.stage <= 3) return { kind: 'speak', day, ex, en: byDay(day).ex[ex].en, ko: byDay(day).ex[ex].ko };
+  if (rune.stage <= 3) return { kind: 'speak', day, ex, en: exList(day)[ex].en, ko: exList(day)[ex].ko };
   if (rune.stage === 6) return (rune.reviews % 2 === 0 && makePair(day, ex, r)) || { kind: 'apply', day };
   return { kind: 'apply', day };
 }
@@ -114,7 +123,23 @@ export function bossQuiz(chapter: number, r: Rand, n = 10): Question[] {
   }
   return out;
 }
-export const BOSS_PASS = 8;
+/** 보스전 = 객관식 5문제 + 이야기 미션 3줄. 8개 중 6개 이상이면 승리 */
+export const BOSS_MC = 5;
+export const STORY_LINES = 3;
+export const BOSS_PASS = 6;
+/** 이야기 미션에 쓸 패턴 3개 (챕터에서 무작위, DAY 순서대로) */
+export const storyDays = (chapter: number, r: Rand) => shuffle(CHAPTERS[chapter - 1].days, r).slice(0, STORY_LINES).sort((a, b) => a - b);
+/** AI가 이야기를 못 만들 때: 각 패턴의 예문으로 대신 */
+export const storyFallback = (days: number[], r: Rand) => days.map((d) => { const e = byDay(d).ex[Math.floor(r() * 3)]; return { ko: e.ko, en: e.en }; });
+/** 바꿔 말하기: 예문에서 바꿀 부분(패턴 고정 부분 밖, 끝 문장부호 제외) */
+export function slotOf(en: string, p: string): { before: string; pat: string; slot: string; after: string } {
+  const i = stemAt(en, p), n = stem(p).length;
+  if (i < 0) return { before: '', pat: '', slot: en, after: '' };
+  const head = en.slice(0, i), pat = en.slice(i, i + n), tail = en.slice(i + n);
+  const m = tail.match(/^(\s*)(.*?)([.?!]*)$/s)!;
+  if (m[2].trim()) return { before: head, pat, slot: m[1] + m[2], after: m[3] };
+  return { before: '', pat: '', slot: head, after: pat + tail };
+}
 
 // ── 판정
 export const orderCorrect = (q: Extract<Question, { kind: 'order' }>, picked: string[]) => sameSentence(picked.join(' '), q.en);

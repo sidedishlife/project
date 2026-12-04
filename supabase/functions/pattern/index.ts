@@ -77,17 +77,34 @@ const TASK_SYSTEM = `당신은 한국인 영어 학습자를 위한 패턴 영�
 - sample_en은 반드시 그 패턴을 그대로 포함합니다.`;
 const TASK = { type: 'OBJECT', properties: { ko: S('학습자가 영어로 말할 한국어 문장'), sample_en: S('그 패턴을 쓴 자연스러운 영어 정답 예시') }, required: ['ko', 'sample_en'], propertyOrdering: ['ko', 'sample_en'] };
 
+const SCENE_HINT: Record<string, string> = {
+  work: '상황: 직장. 학습자는 EPC(플랜트 설계·조달·시공) 회사 직원입니다. 설계 검토, 도면, 공정·일정, 입찰, 협력사, 현장, 보고, 회의 같은 실제 업무 장면으로.',
+  life: '상황: 일상생활(가족, 친구, 건강, 취미, 집안일, 여행 등).',
+};
+const STORY_SYSTEM = `당신은 한국인 영어 학습자를 위한 말하기 미션 작가입니다.
+주어진 영어 패턴 3개를 순서대로 하나씩 써서, 이어지는 짧은 이야기 3줄을 만듭니다.
+- 한 줄에 패턴 하나. 줄마다 그 패턴을 그대로 포함한 자연스러운 영어 문장(6~12단어)과 그 한국어 뜻.
+- 세 줄이 한 사람의 하루처럼 자연스럽게 이어지게. 쉬운 생활 어휘만.
+- 한국어는 반말, 학습자가 보고 영어로 말할 문장.`;
+const STORY = {
+  type: 'OBJECT',
+  properties: { lines: { type: 'ARRAY', items: { type: 'OBJECT', properties: { ko: S('한국어 문장'), en: S('패턴을 쓴 영어 문장') }, required: ['ko', 'en'], propertyOrdering: ['ko', 'en'] } } },
+  required: ['lines'],
+};
+
 const CHECK_SYSTEM = `You grade a Korean learner's English answer. The learner had to say the Korean sentence in English using the given pattern.
 Be fair and encouraging: accept any natural, correct answer even if it differs from the sample.
 - grammar_ok: false only for errors a native speaker would clearly notice. Ignore capitalization, punctuation, contractions. If the answer came from speech recognition, ignore small slips like a/the.
 - meaning_ok: true if the main meaning of the Korean sentence is conveyed.
 - corrected: minimal fix of the learner's answer that keeps the pattern (unchanged if already fine).
-- comment_ko: one short, warm Korean sentence (praise, or the one thing to fix).`;
+- comment_ko: one short, warm Korean sentence (praise, or the one thing to fix).
+- ko: natural Korean translation of "corrected" (반말).
+If the task says FREE, the learner made up their own sentence: meaning_ok = true if it is a sensible sentence about their life.`;
 const CHECK = {
   type: 'OBJECT',
-  properties: { grammar_ok: { type: 'BOOLEAN' }, meaning_ok: { type: 'BOOLEAN' }, corrected: S('minimal fix'), comment_ko: S('Korean feedback') },
-  required: ['grammar_ok', 'meaning_ok', 'corrected', 'comment_ko'],
-  propertyOrdering: ['grammar_ok', 'meaning_ok', 'corrected', 'comment_ko'],
+  properties: { grammar_ok: { type: 'BOOLEAN' }, meaning_ok: { type: 'BOOLEAN' }, corrected: S('minimal fix'), comment_ko: S('Korean feedback'), ko: S('Korean translation of corrected') },
+  required: ['grammar_ok', 'meaning_ok', 'corrected', 'comment_ko', 'ko'],
+  propertyOrdering: ['grammar_ok', 'meaning_ok', 'corrected', 'comment_ko', 'ko'],
 };
 
 // ── 알림: 매시 정각에 '그 시간(한국 시각)'으로 알림을 정한 사람에게 보냄
@@ -123,6 +140,8 @@ async function pushReady() {
 
 // ── 경로
 const P_COLS = 'day, stage, due, reviews, lapses, learned_at';
+const S_COLS = 'id, day, en, ko, scene, created_at';
+const toS = (r: any) => ({ ...r, created_at: new Date(r.created_at).getTime() });
 const toP = (r: any) => ({ ...r, due: new Date(r.due).getTime(), learned_at: new Date(r.learned_at).getTime() });
 function validDay(v: unknown) {
   const d = Number(v);
@@ -179,12 +198,36 @@ async function route(req: Request): Promise<Response> {
 
   // 내 룬 전체 + 앱 상태
   if (m === 'GET' && path === '/') {
-    const [{ data: rows, error }, { data: st }] = await Promise.all([
+    const [{ data: rows, error }, { data: st }, { data: sens }] = await Promise.all([
       db.from('pattern_progress').select(P_COLS).eq('user_id', user.id).order('day'),
       db.from('pattern_state').select('data').eq('user_id', user.id).maybeSingle(),
+      db.from('pattern_sentences').select(S_COLS).eq('user_id', user.id).order('id', { ascending: false }).limit(2000),
     ]);
     if (error) throw new HttpError(500, error.message);
-    return json({ user, progress: rows.map(toP), state: st?.data ?? {} });
+    return json({ user, progress: rows.map(toP), state: st?.data ?? {}, sentences: (sens ?? []).map(toS) });
+  }
+  if (path === '/sentence') {
+    const b = await body();
+    if (m === 'POST') {
+      const en = str(b.en), ko = str(b.ko, 200), scene = b.scene === 'work' ? 'work' : 'life';
+      if (!en) throw new HttpError(400, '문장이 비어 있어요');
+      const { data, error } = await db.from('pattern_sentences').insert({ user_id: user.id, day: validDay(b.day), en, ko, scene }).select(S_COLS).single();
+      if (error) throw new HttpError(500, error.message);
+      return json({ sentence: toS(data) }, 201);
+    }
+    if (m === 'PUT') {
+      await db.from('pattern_sentences').delete().eq('user_id', user.id).eq('id', Number(b.id));
+      return json({ ok: true });
+    }
+  }
+  if (m === 'POST' && path === '/story') {
+    const raw = (await body()).patterns;
+    const pats = (Array.isArray(raw) ? raw : []).slice(0, 3).map((x: any) => ({ p: str(x?.p, 80), m: str(x?.m, 120) })).filter((x) => x.p);
+    if (pats.length < 1) throw new HttpError(400, '패턴이 필요해요');
+    const r = await askJSON(STORY_SYSTEM, pats.map((x, i) => `${i + 1}. ${x.p} (${x.m})`).join('\n'), STORY);
+    const lines = (Array.isArray(r?.lines) ? r.lines : []).slice(0, pats.length).map((l: any) => ({ ko: str(l?.ko, 200), en: str(l?.en, 300) }));
+    if (lines.length < pats.length || lines.some((l: any) => !l.ko || !l.en)) throw new HttpError(502, '이야기를 만들지 못했어요');
+    return json({ lines });
   }
   // 새 룬 각인: 10분 뒤 첫 복습 (이미 있으면 그대로)
   if (m === 'POST' && path === '/learn') {
@@ -237,7 +280,8 @@ async function route(req: Request): Promise<Response> {
     const list = (v: unknown) => (Array.isArray(v) ? v : []).map((x) => str(x, 200)).filter(Boolean).slice(0, 6);
     if (!b.pattern) throw new HttpError(400, '패턴이 필요해요');
     const ex = list(b.examples), avoid = list(b.avoid);
-    const r = await askJSON(TASK_SYSTEM, `패턴: ${str(b.pattern, 80)}\n뜻: ${str(b.meaning, 120)}\n쓰임: ${str(b.tip, 200)}\n이미 아는 예문:\n${ex.map((e) => `- ${e}`).join('\n')}${avoid.length ? `\n최근 문제(피할 것):\n${avoid.map((e) => `- ${e}`).join('\n')}` : ''}`, TASK);
+    const scene = SCENE_HINT[b.scene] ?? '';
+    const r = await askJSON(TASK_SYSTEM, `${scene ? scene + '\n' : ''}패턴: ${str(b.pattern, 80)}\n뜻: ${str(b.meaning, 120)}\n쓰임: ${str(b.tip, 200)}\n이미 아는 예문:\n${ex.map((e) => `- ${e}`).join('\n')}${avoid.length ? `\n최근 문제(피할 것):\n${avoid.map((e) => `- ${e}`).join('\n')}` : ''}`, TASK);
     const ko = str(r?.ko, 200), sample_en = str(r?.sample_en, 300);
     if (!ko || !sample_en) throw new HttpError(502, '문제를 만들지 못했어요. 다시 해 주세요');
     return json({ ko, sample_en });
@@ -247,8 +291,9 @@ async function route(req: Request): Promise<Response> {
     const b = await body();
     const answer = str(b.answer);
     if (!answer) throw new HttpError(400, '답이 비어 있어요');
-    const r = await askJSON(CHECK_SYSTEM, `Pattern: ${str(b.pattern, 80)} (${str(b.meaning, 120)})\nKorean: ${str(b.ko, 200)}\nSample answer: ${str(b.sample_en)}\nLearner (${b.spoken ? 'speech recognition' : 'typed'}): ${answer}`, CHECK);
-    return json({ grammar_ok: !!r?.grammar_ok, meaning_ok: !!r?.meaning_ok, corrected: str(r?.corrected) || str(b.sample_en), comment_ko: str(r?.comment_ko, 200) });
+    const task = b.free ? 'FREE (the learner made up their own sentence with the pattern)' : `Korean: ${str(b.ko, 200)}\nSample answer: ${str(b.sample_en)}`;
+    const r = await askJSON(CHECK_SYSTEM, `Pattern: ${str(b.pattern, 80)} (${str(b.meaning, 120)})\n${task}\nLearner (${b.spoken ? 'speech recognition' : 'typed'}): ${answer}`, CHECK);
+    return json({ grammar_ok: !!r?.grammar_ok, meaning_ok: !!r?.meaning_ok, corrected: str(r?.corrected) || str(b.sample_en), comment_ko: str(r?.comment_ko, 200), ko: str(r?.ko, 200) });
   }
   throw new HttpError(404, `없는 기능이에요 (${m} ${path})`);
 }

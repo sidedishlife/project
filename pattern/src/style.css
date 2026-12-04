@@ -255,3 +255,27 @@ b.pt { background: var(--gold-l); border-radius: 4px; padding: 0 3px; font-weigh
   .hud .pill { padding: 4px 7px; font-size: 14px; }
   .hud .me { padding: 4px 8px 6px; }
 }
+
+/* ── 각인 4단계 */
+.lsteps { flex: none; margin-bottom: 2px; }
+.lsteps span[role=button] { cursor: pointer; }
+.tablet .seal { font-family: var(--display); font-size: 30px; letter-spacing: 6px; color: var(--muted); }
+.snd { font-family: var(--en); font-weight: 600; font-size: 14.5px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+.st { color: var(--ink); font-weight: 800; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; text-decoration-color: var(--pink); }
+.lk { color: var(--mint-d); font-weight: 900; }
+.diff { display: flex; flex-direction: column; gap: 6px; }
+.diff .me { font-family: var(--en); font-weight: 700; font-size: 16px; text-decoration: line-through; text-decoration-color: #e0607a; color: var(--muted); }
+.diff .ok { font-family: var(--en); font-weight: 800; font-size: 18px; line-height: 1.4; }
+.slotline { font-family: var(--en); font-weight: 800; font-size: 19px; line-height: 1.45; }
+.slot-u { border-bottom: 3px dashed var(--mint-d); color: var(--mint-d); padding: 0 2px; }
+.saved { color: var(--mint-d); font-weight: 700; display: flex; align-items: center; gap: 4px; }
+.saved .ico { width: 16px; height: 16px; }
+.card.mine { display: flex; gap: 10px; align-items: center; }
+.card.mine .en { font-family: var(--en); font-weight: 800; font-size: 16px; line-height: 1.35; }
+.card.mine .ko { font-size: 13.5px; color: var(--muted); }
+.card.mine .iconbtn.x { width: 32px; height: 32px; font-size: 18px; box-shadow: none; }
+.link.inline { display: inline; padding: 0; font-size: inherit; }
+.card.story { display: flex; flex-direction: column; gap: 4px; }
+.card.story p { margin: 0; font-family: var(--display); font-size: 16.5px; line-height: 1.5; }
+.card.story p.cur { background: #fff0c4; border-radius: 8px; padding: 2px 6px; }
+.card.story p.ok { color: var(--muted); }

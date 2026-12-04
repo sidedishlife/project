@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { PATTERNS, CHAPTERS, stem, stemAt, hasPattern, byDay } from './content';
-import { currentChapter, reviewQuestion, makeBlank, makeListen, makeOrder, makePair, learnQuiz, bossQuiz, orderCorrect, applyGrade, speakGrade, learnLock, bossReady, battleQueue, nextDay, pairOf, PAIRS, type Rune } from './rules';
+import { PATTERNS, CHAPTERS, stem, stemAt, hasPattern, byDay, setMine } from './content';
+import { sound } from './sound';
+import { currentChapter, reviewQuestion, makeBlank, makeListen, makeOrder, makePair, learnQuiz, bossQuiz, orderCorrect, applyGrade, speakGrade, learnLock, bossReady, battleQueue, nextDay, pairOf, PAIRS, slotOf, storyDays, storyFallback, BOSS_PASS, BOSS_MC, STORY_LINES, type Rune } from './rules';
 import { patternSchedule, INTERVALS } from '../../supabase/functions/api/srs';
 
 const seeded = (s = 1) => () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -44,6 +45,39 @@ describe('나의 실전 룬 (드라이브)', () => {
   it('실전 룬은 기본 진도·보스에 끼지 않음', () => {
     const all = Array.from({ length: 100 }, (_, i) => rune(i + 1, 1, { due: 9e12 }));
     expect(nextDay(new Map(all.map((r) => [r.day, r])))).toBe(0);
+  });
+});
+
+describe('각인 4단계', () => {
+  it('강세·연음: 내용어는 강세, 기능어는 약하게, 자음+모음은 이어서', () => {
+    const t = sound("I'm worried about my mom's health.");
+    expect(t.filter((x) => x.stress).map((x) => x.w)).toEqual(['worried', "mom's", 'health.']);
+    expect(t[1].link).toBe(true); // worried‿about
+    expect(sound("I don't feel like going out.").find((x) => x.w === "don't")?.stress).toBe(true);
+    expect(sound('Hi, I am here.')[0].link).toBe(false); // 쉼표에서 끊음
+  });
+  it('기본 100개 모두 발음 줄이 있음', () => {
+    expect(PATTERNS.filter((p) => !p.extra && !p.pron)).toEqual([]);
+  });
+  it('바꿔 말하기 칸: 패턴 뒤 부분, 문장부호 제외', () => {
+    expect(slotOf("I'm worried about the deadline.", "I'm worried about ~")).toEqual({ before: '', pat: "I'm worried about", slot: ' the deadline', after: '.' });
+    const s = slotOf('This phrasing sounds a bit awkward, so let\'s fix it.', '~ sounds a bit awkward');
+    expect(s.pat).toBe('sounds a bit awkward');
+    for (const p of PATTERNS) for (const e of p.ex) { const x = slotOf(e.en, p.p); expect(x.before + x.pat + x.slot + x.after).toBe(e.en); }
+  });
+  it('나의 문장이 있으면 복습 두 번에 한 번은 내 문장', () => {
+    setMine([{ id: 1, day: 12, en: "I'm worried about my son's cold.", ko: '아들 감기가 걱정돼', scene: 'life', created_at: 0 }]);
+    const q = reviewQuestion(rune(12, 2, { reviews: 1 }), seeded()) as any;
+    expect(q.en).toBe("I'm worried about my son's cold.");
+    expect((reviewQuestion(rune(12, 2, { reviews: 2 }), seeded()) as any).en).toBe(byDay(12).ex[2].en);
+    setMine([]);
+  });
+  it('보스: 객관식 5 + 이야기 3줄, 6개 이상 승리', () => {
+    expect([BOSS_MC, STORY_LINES, BOSS_PASS]).toEqual([5, 3, 6]);
+    const d = storyDays(1, seeded());
+    expect(d.length).toBe(3);
+    expect(d.every((x) => CHAPTERS[0].days.includes(x))).toBe(true);
+    expect(storyFallback(d, seeded()).every((l) => l.en && l.ko)).toBe(true);
   });
 });
 

@@ -17,7 +17,7 @@ const KEYS = new Map<string, string>();
 for (const c of (raw as any).chapters) {
   CHAPTERS.push({ no: c.no, title: c.title, days: c.patterns.map((p: any) => p.day) });
   for (const p of c.patterns) {
-    PATTERNS.push({ day: p.day, chapter: c.no, p: p.p, m: p.m, tip: p.tip, form: p.form, use: p.use, note: p.note, extra: false, ex: toEx(p.ex) });
+    PATTERNS.push({ day: p.day, chapter: c.no, p: p.p, m: p.m, tip: p.tip, form: p.form, use: p.use, note: p.note, pron: p.pron, extra: false, ex: toEx(p.ex) });
   }
 }
 /** 기본 교재 개수(100). 진도·보스·하루 새 룬은 이 범위에서만 */
@@ -35,6 +35,17 @@ export const chapterOf = (day: number) => byDay(day).chapter;
 export const isExtra = (day: number) => day > CORE;
 export const EXTRA_DAYS = extras.map((p) => p.day as number);
 export const TOTAL = CORE;
+
+/** 나의 문장: 바꿔 말하기로 만든 문장. 복습 문제에 교재 예문과 섞여 나옴 */
+export interface Mine { id: number; day: number; en: string; ko: string; scene: 'work' | 'life'; created_at: number }
+const MINE = new Map<number, Mine[]>();
+export function setMine(list: Mine[]) {
+  MINE.clear();
+  for (const s of list) { const a = MINE.get(s.day) ?? []; a.push(s); MINE.set(s.day, a); }
+}
+export const mineOf = (day: number) => MINE.get(day) ?? [];
+/** 교재 예문 3개 + 나의 문장 (문제 출제용) */
+export const exList = (day: number): Example[] => [...byDay(day).ex, ...mineOf(day).map((s) => ({ en: s.en, ko: s.ko, scene: 'AI' as Scene }))];
 
 /** 패턴의 고정 부분: "I'm planning to ~" → "I'm planning to", "I'll be -ing" → "I'll be", "What should I~?" → "What should I" */
 export const stem = (p: string) => KEYS.get(p) ?? p.replace(/[~?]/g, ' ').replace(/-ing/g, ' ').replace(/\s+/g, ' ').trim();

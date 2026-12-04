@@ -6,10 +6,12 @@ import { unlockAudio, playTimes, stopAudio, prefetchVoice, getRate, setRate } fr
 import { recordingSupported, startRecording, stopAndTranscribe, cancelRecording } from '../../src/recorder';
 import { compare, hintOf, type SpeakResult } from '../../src/speak';
 import { levelOf } from '../../src/game';
-import { CHAPTERS, byDay, chapterOf, regionOf, markPattern, REGIONS, TOTAL, isExtra, EXTRA_CHAPTER } from './content';
+import { CHAPTERS, byDay, chapterOf, regionOf, markPattern, REGIONS, TOTAL, isExtra, EXTRA_CHAPTER, hasPattern, setMine, mineOf, type Mine } from './content';
+import { soundHtml } from './sound';
 import {
   tierOf, ALL_TIERS, monsterOf, monsterName, reviewQuestion, bossQuiz, makeOrder, orderCorrect, speakGrade, applyGrade,
   battleQueue, dueRunes, learnLock, bossReady, chapterStart, currentChapter, nextDay, extraWaiting, QUESTS, XP, emptyToday, QUESTION_LABEL, BOSS_PASS,
+  BOSS_MC, STORY_LINES, storyDays, storyFallback, slotOf,
   type Rune, type Question, type Grade, type Today,
 } from './rules';
 import { papi, setOnLoggedOut, type Task, type Check } from './papi';
@@ -63,6 +65,9 @@ let screen: Screen = 'loading';
 let busy = '';
 let modal = '';
 let dexChapter = 0;
+let dexMine = false; // 도감 '내 문장' 탭
+let mine: Mine[] = []; // 나의 문장 (최신이 앞)
+const setMineList = (list: Mine[]) => { mine = list; setMine(list); };
 let runeDay = 0;
 
 const today = (): Today => (st.today.date === kstDay() ? st.today : (st.today = emptyToday(kstDay())));
@@ -122,8 +127,9 @@ interface Run {
   recording: boolean; spoken: SpeakResult | null; tries: number; hint: boolean;
   task: Task | null; check: (Check & { patternOk: boolean }) | null; loading: string;
   playing: boolean;
+  free: boolean; saved: boolean; // 바꿔 말하기: 자유 문장인지, 나의 문장집에 저장했는지
 }
-const newRun = (q: Question): Run => ({ q, done: false, grade: null, chosen: -1, picked: [], typed: '', typing: false, recording: false, spoken: null, tries: 0, hint: false, task: null, check: null, loading: '', playing: false });
+const newRun = (q: Question): Run => ({ q, done: false, grade: null, chosen: -1, picked: [], typed: '', typing: false, recording: false, spoken: null, tries: 0, hint: false, task: null, check: null, loading: '', playing: false, free: q.kind === 'swap' && q.scene === 'life', saved: false });
 let onFinish: (r: Run) => void = () => {};
 
 async function say(text: string, times = 1, r?: Run) {
@@ -143,10 +149,12 @@ async function loadTask(r: Run) {
   r.loading = '잊음이가 문제를 내는 중…'; render();
   try {
     const avoid = st.recentTasks[p.day] ?? [];
-    r.task = await papi.task({ pattern: p.p, meaning: p.m, tip: p.tip, examples: p.ex.map((e) => e.en), avoid });
+    r.task = await papi.task({ pattern: p.p, meaning: p.m, tip: p.tip, examples: p.ex.map((e) => e.en), avoid, scene: r.q.kind === 'swap' ? r.q.scene : undefined });
     st.recentTasks[p.day] = [r.task.ko, ...avoid].slice(0, 4);
     saveState();
   } catch (e) {
+    // 바꿔 말하기(직장)는 AI가 안 되면 자유롭게 말하기로
+    if (r.q.kind === 'swap') { r.free = true; toast(`${errMsg(e)} · 자유롭게 말하기로 바꿨어요`); return; }
     // AI가 안 될 때는 예문 말하기로 대신
     const ex = p.ex[Math.floor(rnd() * 3)];
     r.q = { kind: 'speak', day: p.day, ex: p.ex.indexOf(ex), en: ex.en, ko: ex.ko };
@@ -165,6 +173,24 @@ async function judgeSpoken(r: Run, text: string, spoken: boolean) {
     } else render();
     return;
   }
+  if (q.kind === 'challenge' || q.kind === 'story' || q.kind === 'swap') {
+    const p = byDay(q.day);
+    r.loading = '채점 중…'; r.typed = text; render();
+    try {
+      const c = q.kind === 'swap'
+        ? await papi.check({ pattern: p.p, meaning: p.m, answer: text, spoken, ...(r.free || !r.task ? { free: true } : { ko: r.task.ko, sample_en: r.task.sample_en }) })
+        : await papi.check({ pattern: p.p, meaning: p.m, ko: q.ko, sample_en: q.en, answer: text, spoken });
+      const { grade, patternOk } = applyGrade(text, q.day, c);
+      r.check = { ...c, patternOk };
+      if (spoken && grade !== 'again') today().spoken++;
+      if (q.kind === 'swap' && grade !== 'again') saveMine(r, q.scene);
+      finish(r, grade);
+    } catch (e) {
+      // 도전은 AI가 안 돼도 정답만 보여 주고 넘어감
+      if (q.kind === 'challenge') finish(r, 'again'); else toast(errMsg(e));
+    } finally { r.loading = ''; render(); }
+    return;
+  }
   if (q.kind === 'apply' && r.task) {
     const p = byDay(q.day);
     r.loading = '채점 중…'; render();
@@ -178,6 +204,20 @@ async function judgeSpoken(r: Run, text: string, spoken: boolean) {
       finish(r, grade);
     } catch (e) { toast(errMsg(e)); } finally { r.loading = ''; render(); }
   }
+}
+/** 바꿔 말하기로 만든 문장(고친 문장)을 나의 문장집에 저장. 패턴이 그대로 들어간 문장만 */
+async function saveMine(r: Run, scene: 'work' | 'life') {
+  const c = r.check;
+  if (!c || r.saved) return;
+  const en = hasPattern(c.corrected, byDay(r.q.day).p) ? c.corrected : r.typed;
+  if (!hasPattern(en, byDay(r.q.day).p)) return;
+  r.saved = true;
+  today().applied++; st.applied++;
+  try {
+    const s = await papi.addSentence({ day: r.q.day, en, ko: c.ko || (r.task?.ko ?? ''), scene });
+    setMineList([s, ...mine]);
+  } catch (e) { r.saved = false; toast(errMsg(e)); }
+  render();
 }
 async function toggleMic(r: Run) {
   unlockAudio();
@@ -200,20 +240,33 @@ function heardHtml(s: SpeakResult) {
 function resultBox(r: Run) {
   if (!r.done || !r.grade) return '';
   const q = r.q;
-  const word = r.grade === 'good' ? '정답! 잊음이를 물리쳤어요' : r.grade === 'hard' ? '아슬아슬! 조금만 더' : '아쉬워요, 룬을 빼앗겼어요';
+  const word = q.kind === 'swap' ? (r.grade === 'good' ? '내 문장 완성!' : r.grade === 'hard' ? '거의 다 왔어요' : '패턴을 넣어 다시 해 봐요')
+    : q.kind === 'story' ? (r.grade === 'good' ? '명중!' : r.grade === 'hard' ? '스쳤어요!' : '빗나갔어요')
+    : r.grade === 'good' ? '정답! 잊음이를 물리쳤어요' : r.grade === 'hard' ? '아슬아슬! 조금만 더' : '아쉬워요, 룬을 빼앗겼어요';
+  if (q.kind === 'challenge') {
+    // 도전: 내 말(취소선)과 정답을 나란히. 맞혔으면 칭찬
+    const p = byDay(q.day), hit = r.grade === 'good';
+    return `<div class="result ${hit ? 'good' : 'hard'}"><div class="big">${hit ? '봉인 해제! 이미 알고 있었네요' : '봉인 해제! 차이를 보세요'}</div>
+      <div class="diff">${r.typed && r.typed !== '(모름)' && !hit ? `<div class="me">${esc(r.typed)}</div>` : ''}
+      <div class="ok">${markPattern(q.en, p.p, esc)}</div>
+      <div class="small">${esc(r.check?.comment_ko || p.tip)}</div></div></div>
+      <div class="btn-row"><button class="btn sm plain" data-act="replay">${ico('play')}들어 보기</button></div>`;
+  }
   let body = '';
   if ('en' in q && q.kind !== 'listen') body = `<div class="fix">${markPattern(q.en, byDay(q.day).p, esc)}</div>`;
   if (q.kind === 'listen') body = `<div class="fix">${esc(q.en)}</div><div class="small">${esc(q.choices[q.answer])}</div>`;
-  if (q.kind === 'apply' && r.check && r.task) {
+  if ((q.kind === 'apply' || q.kind === 'swap' || q.kind === 'story') && r.check) {
     body = `<div class="judge"><span class="${r.check.patternOk ? '' : 'no'}">패턴 ${r.check.patternOk ? '✓' : '✗'}</span><span class="${r.check.grammar_ok ? '' : 'no'}">문법 ${r.check.grammar_ok ? '✓' : '✗'}</span><span class="${r.check.meaning_ok ? '' : 'no'}">뜻 ${r.check.meaning_ok ? '✓' : '✗'}</span></div>
       <div class="small" style="margin-top:6px">내 답: ${esc(r.typed)}</div>
       <div class="fix">${markPattern(r.check.corrected, byDay(q.day).p, esc)}</div>
-      <div class="small">${esc(r.check.comment_ko)}</div>`;
+      <div class="small">${esc(r.check.comment_ko)}</div>
+      ${q.kind === 'swap' && r.saved ? `<div class="small saved">${ico('check')}나의 문장집에 저장했어요</div>` : ''}`;
   }
-  const playText = q.kind === 'apply' ? (r.check?.corrected ?? '') : 'en' in q ? q.en : '';
+  const playText = q.kind === 'apply' || q.kind === 'swap' ? (r.check?.corrected ?? '') : 'en' in q ? (r.check?.corrected && q.kind === 'story' ? r.check.corrected : q.en) : '';
   return `<div class="result ${r.grade}"><div class="big">${word}</div>${body}</div>
     <div class="btn-row">${playText ? `<button class="btn sm plain" data-act="replay">${ico('play')}다시 듣기</button>` : ''}
-    ${q.kind === 'apply' && r.grade !== 'good' ? `<button class="btn sm lav" data-act="objection">제 답도 맞아요</button>` : ''}</div>`;
+    ${(q.kind === 'apply' || q.kind === 'story') && r.grade !== 'good' ? `<button class="btn sm lav" data-act="objection">제 답도 맞아요</button>` : ''}
+    ${q.kind === 'swap' && r.grade !== 'good' ? `<button class="btn sm lav" data-act="retry">다시 말하기</button>` : ''}</div>`;
 }
 
 /** 문제 카드 (배우기 시험·전투·보스·실력 테스트 공용) */
@@ -244,25 +297,32 @@ function questionCard(r: Run, label?: string) {
       <button class="btn" data-act="submitOrder" ${r.picked.length === q.tiles.length ? '' : 'disabled'}>${ico('bolt')}주문 완성</button>`}
       ${resultBox(r)}</div>`;
   }
-  // 말하기 / 응용
+  // 말하기 / 응용 / 도전 / 바꿔 말하기 / 이야기
   const isApply = q.kind === 'apply';
-  const ko = isApply ? r.task?.ko ?? '' : q.ko;
-  const hint = !isApply && r.hint ? `<div class="en muted">${esc(hintOf(q.en))}</div>` : '';
+  const ko = isApply || q.kind === 'swap' ? (r.free ? '' : r.task?.ko ?? '') : q.ko;
+  const hint = q.kind === 'speak' && r.hint ? `<div class="en muted">${esc(hintOf(q.en))}</div>` : '';
   const tried = r.spoken && !r.done ? `<div class="heard">${heardHtml(r.spoken)}</div><div class="muted small" style="text-align:center">${r.spoken.score}점 · 들린 말: ${esc(r.spoken.heard)}<br>한 번 더 말해 보세요</div>` : '';
+  const submit = q.kind === 'challenge' ? '이렇게 말할래요' : q.kind === 'swap' ? '내 문장 완성' : '룬 발사';
   const input = r.typing
-    ? `<input class="answer" id="ans" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="영어로 입력" value="${esc(r.typed)}">
-       <button class="btn" data-act="submitTyped">${ico('bolt')}룬 발사</button>`
+    ? `<input class="answer" id="ans" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="${q.kind === 'challenge' ? '아는 단어로 일단 써 보세요' : '영어로 입력'}" value="${esc(r.typed === '(모름)' ? '' : r.typed)}">
+       <button class="btn" data-act="submitTyped">${ico('bolt')}${submit}</button>`
     : `<button class="mic ${r.recording ? 'rec' : ''}" data-act="mic" aria-label="${r.recording ? '말하기 끝' : '말하기 시작'}">${ico(r.recording ? 'stop' : 'mic')}</button>
        <div class="muted small" style="text-align:center">${r.recording ? '다 말했으면 한 번 더 누르세요' : '누르고 영어로 말하세요'}</div>`;
+  const giveup = q.kind === 'challenge' ? '모르겠어요, 보여 주세요' : isApply || q.kind === 'story' ? '모르겠어요' : '';
+  const lead = q.kind === 'challenge'
+    ? `<div class="ko">"${esc(ko)}"</div><div class="small muted" style="text-align:center">아직 패턴을 몰라도 괜찮아요. 아는 단어로 일단 말해 보세요.<br>내 말과 정답의 차이를 보는 순간 기억이 붙어요.</div>`
+    : q.kind === 'swap' && r.free
+      ? `<div class="rn">${esc(p.p)}</div><div class="ko" style="font-size:18px">${q.scene === 'work' ? '요즘 회사 일로' : '요즘 내 생활로'} 하나 말해 보세요</div>
+         <div class="small muted" style="text-align:center">${q.scene === 'work' ? '예: 도면 검토, 공정 회의, 협력사 회신, 보고서…' : '예: 가족, 건강, 운동, 주말 계획, 집안일…'}</div>`
+      : `<div class="rn">${esc(p.p)}</div><div class="ko">"${esc(ko)}"</div>`;
   return `<div class="qcard">${ty}
-    <div class="rn">${esc(p.p)}</div>
-    <div class="ko">"${esc(ko)}"</div>
+    ${lead}
     ${hint}
     ${r.done ? '' : `${tried}${input}
       <div class="btn-row">
         <button class="btn sm plain" data-act="typing">${ico(r.typing ? 'mic' : 'keyboard')}${r.typing ? '말로 하기' : '타자로'}</button>
-        ${!isApply && !r.hint ? `<button class="btn sm plain" data-act="hint">${ico('bulb')}힌트</button>` : ''}
-        ${!isApply ? '' : `<button class="btn sm plain" data-act="giveup">모르겠어요</button>`}
+        ${q.kind === 'speak' && !r.hint ? `<button class="btn sm plain" data-act="hint">${ico('bulb')}힌트</button>` : ''}
+        ${giveup ? `<button class="btn sm plain" data-act="giveup">${giveup}</button>` : ''}
       </div>`}
     ${resultBox(r)}</div>`;
 }
@@ -273,7 +333,7 @@ function handleQuestion(r: Run, act: string, el: HTMLElement): boolean {
   const i = Number(el.dataset.i);
   switch (act) {
     case 'replay': {
-      const t = q.kind === 'apply' ? r.check?.corrected ?? '' : 'en' in q ? q.en : '';
+      const t = q.kind === 'apply' || q.kind === 'swap' ? r.check?.corrected ?? '' : 'en' in q ? (q.kind === 'story' && r.check?.corrected) || q.en : '';
       if (t) say(t, 1, r);
       return true;
     }
@@ -298,12 +358,17 @@ function handleQuestion(r: Run, act: string, el: HTMLElement): boolean {
       judgeSpoken(r, v, false);
       return true;
     }
+    case 'retry':
+      if (q.kind === 'swap') { Object.assign(r, { done: false, grade: null, check: null, spoken: null, tries: 0, saved: r.saved }); render(); }
+      return true;
     case 'giveup':
+      if (q.kind === 'challenge') { r.typed = '(모름)'; finish(r, 'again'); return true; }
+      if (q.kind === 'story') { r.typed = '(모름)'; r.check = { grammar_ok: false, meaning_ok: false, corrected: q.en, comment_ko: '이렇게 말하면 돼요.', patternOk: false }; finish(r, 'again'); return true; }
       if (q.kind === 'apply' && r.task) { r.check = { grammar_ok: false, meaning_ok: false, corrected: r.task.sample_en, comment_ko: '이렇게 말하면 돼요. 다음엔 꼭 맞혀 봐요!', patternOk: false }; r.typed = '(모름)'; finish(r, 'again'); }
       return true;
     case 'objection':
       // AI 채점이 틀렸다고 느낄 때: 바로 정답 처리
-      if (r.grade !== 'good') { r.grade = 'good'; today().applied++; st.applied++; onFinish(r); toast('정답으로 바꿨어요'); render(); }
+      if (r.grade !== 'good') { r.grade = 'good'; if (q.kind === 'apply') { today().applied++; st.applied++; } onFinish(r); toast('정답으로 바꿨어요'); render(); }
       return true;
   }
   return false;
@@ -330,7 +395,7 @@ const howCard = (p: ReturnType<typeof byDay>) => `<div class="card how">
 const exampleCard = (p: ReturnType<typeof byDay>, i: number) => {
   const e = p.ex[i], playing = listen.cur === i, n = Math.min(listen.heard[i] ?? 0, rounds());
   return `<div class="card spell ${playing ? 'now' : ''}">
-    <div class="srow"><div class="grow"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="ko">${esc(e.ko)}${e.scene === 'AI' ? ' <span class="tag" title="원문 예문이 모자라 보충한 예문">보충</span>' : ''}</div></div></div>
+    <div class="srow"><div class="grow"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="snd">${soundHtml(e.en, esc)}</div><div class="ko">${esc(e.ko)}${e.scene === 'AI' ? ' <span class="tag" title="원문 예문이 모자라 보충한 예문">보충</span>' : ''}</div></div></div>
     <div class="sctl">
       <button class="play ${playing ? 'on' : ''}" data-act="sentence" data-i="${i}" aria-label="${playing ? '멈춤' : `이 문장 ${rounds()}번 듣기`}">${playing ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : ico('play')}</button>
       <div class="lc grow"><div class="bar mint"><i style="width:${Math.round((n / rounds()) * 100)}%"></i></div><span>${n === rounds() ? '✓ ' : ''}${n} / ${rounds()}</span></div>
@@ -338,8 +403,8 @@ const exampleCard = (p: ReturnType<typeof byDay>, i: number) => {
   </div>`;
 };
 
-// ───────── 새 룬 각인: 한 화면에서 위에서 아래로 (석판 → 설명 → 예문 듣기 → 각인)
-interface LearnSt { day: number; done: boolean; saved: boolean }
+// ───────── 새 룬 각인 4단계: ① 도전(먼저 말해 보기) → ② 익히기(설명·강세·듣기) → ③ 바꿔 말하기(내 상황) → ④ 각인
+interface LearnSt { day: number; step: 0 | 1 | 2; reached: number; done: boolean; saved: boolean; ch: Run; swaps: Run[] }
 let learn: LearnSt | null = null;
 let loopToken = 0;
 const rounds = () => st.listenRounds || 20;
@@ -372,10 +437,29 @@ async function toggleSentence(i: number, text: string) {
   }
 }
 function startLearn(day: number) {
-  learn = { day, done: false, saved: false };
+  const p = byDay(day), e = p.ex[0];
+  const ch = newRun({ kind: 'challenge', day, en: e.en, ko: e.ko });
+  const swaps = (['work', 'life'] as const).map((scene) => newRun({ kind: 'swap', day, scene }));
+  [ch, ...swaps].forEach((r) => { r.typing = true; }); // 기본은 타이핑, 말로 하기도 가능
+  learn = { day, step: 0, reached: 0, done: false, saved: false, ch, swaps };
+  onFinish = () => {};
   listenCtx(`learn-${day}`);
-  byDay(day).ex.forEach((e) => prefetchVoice(e.en));
+  p.ex.forEach((x) => prefetchVoice(x.en));
   screen = 'learn'; render(); window.scrollTo(0, 0);
+}
+/** 배우기 화면에서 버튼이 속한 문제: ch = 도전, 0·1 = 바꿔 말하기 */
+function learnRun(id: string): Run | null {
+  if (!learn) return null;
+  if (id === 'ch') return learn.ch;
+  if (id === '0' || id === '1') return learn.swaps[Number(id)];
+  return null;
+}
+function learnStep(n: 0 | 1 | 2) {
+  if (!learn || n > learn.reached + 1) return;
+  stopListen();
+  learn.step = n; learn.reached = Math.max(learn.reached, n);
+  if (n === 2) { const w = learn.swaps[0]; if (!w.task && !w.free && !w.loading) loadTask(w); }
+  render(); window.scrollTo(0, 0);
 }
 async function finishLearn() {
   if (!learn || learn.saved) return;
@@ -386,17 +470,28 @@ async function finishLearn() {
     runes.set(rune.day, rune);
     if (isExtra(rune.day)) today().extra = (today().extra ?? 0) + 1; else today().learned++;
     learn.done = true;
-    gain(XP.learn);
+    gain(XP.learn + learn.swaps.filter((r) => r.saved).length * XP.apply);
     modal = modal || 'learned';
   } catch (e) { learn.saved = false; toast(errMsg(e)); }
   render(); window.scrollTo(0, 0);
 }
-/** 룬 각인하기: 다 안 들었으면 한 번 확인 */
+/** 룬 각인하기: 바꿔 말하기를 하나도 안 했고 예문도 다 안 들었으면 한 번 확인 */
 function engrave() {
+  if (!learn) return;
   const heard = listen.heard.filter((n) => n >= rounds()).length;
-  if (heard < 3 && modal !== 'engrave') { modal = 'engrave'; render(); return; }
+  const swapped = learn.swaps.some((r) => r.done && r.grade !== 'again');
+  if (!swapped && heard < 3 && modal !== 'engrave') { modal = 'engrave'; render(); return; }
   modal = '';
   finishLearn();
+}
+const sealedTablet = (label: string) => `<div class="tablet"><div class="d">${esc(label)}</div><div class="seal">? ? ?</div><div class="m">오늘의 룬은 아직 봉인 중</div></div>`;
+function stepsBar(L: LearnSt) {
+  const names = ['도전', '익히기', '바꿔 말하기', '각인'];
+  return `<div class="steps4 lsteps">${names.map((n, i) => {
+    const cls = L.done || i < L.step ? 'done' : i === L.step ? 'on' : '';
+    const can = !L.done && i <= 2 && i <= L.reached + (L.ch.done ? 1 : 0) && i !== L.step;
+    return `<span class="${cls}" ${can ? `data-act="lstep" data-n="${i}" role="button"` : ''}>${cls === 'done' ? '✓ ' : ''}${n}</span>`;
+  }).join('')}</div>`;
 }
 function learnView() {
   if (!learn) return homeView();
@@ -404,19 +499,45 @@ function learnView() {
   const top = `<div class="topbar">${backBtn()}<div class="chip"><span class="grow">룬 각인</span><span class="num">DAY ${p.day}</span></div></div>`;
   const label = `DAY ${p.day} · ${rg.name}`;
   if (L.done) {
-    return layout(rg.bg, top, `<div class="card" style="text-align:center"><img src="${art('pe-hero-cast')}" alt="" style="height:180px;margin:0 auto">
+    const n = L.swaps.filter((r) => r.saved).length;
+    return layout(rg.bg, top, `${stepsBar(L)}<div class="card" style="text-align:center"><img src="${art('pe-hero-cast')}" alt="" style="height:180px;margin:0 auto">
         <div class="ttl" style="justify-content:center">룬 각인 완료!</div>
-        <p style="margin:0">10분 뒤 첫 전투에서 다시 만나요.<br>잊을 때쯤 잊음이가 이 룬을 노리러 와요.</p></div>
-      <button class="btn" data-act="home">${ico('castle')}마을로</button>`, tabletHtml(p, label));
+        <p style="margin:0">${n ? `내 문장 <b>${n}개</b>가 문장집에 들어갔어요. 복습 전투에도 섞여 나와요.<br>` : ''}10분 뒤 첫 전투에서 다시 만나요.</p></div>
+      <div class="btn-row"><button class="btn" data-act="home">${ico('castle')}마을로</button>${n ? `<button class="btn plain" data-act="mymine">${ico('book')}내 문장 보기</button>` : ''}</div>`, tabletHtml(p, label));
   }
-  const heard = listen.heard.filter((n) => n >= rounds()).length;
-  return layout(rg.bg, top, `
-    ${howCard(p)}
-    <div class="ttl" style="margin:6px 0 0">예문 3개 듣기</div>
-    <div class="small muted" style="margin-top:-8px">▶를 누르면 그 문장을 ${rounds()}번 이어서 들려줘요. 다시 누르면 멈추고, 또 누르면 이어서 들어요.</div>
-    ${p.ex.map((_, i) => exampleCard(p, i)).join('')}
-    <div class="card row small"><span class="grow">${rounds()}번 다 들은 문장 <b>${heard}/3</b></span><span class="muted">듣기 횟수는 설정에서</span></div>
-    <button class="btn" data-act="engrave" ${L.saved ? 'disabled' : ''}>${ico('rune')}룬 각인하기</button>`, tabletHtml(p, label));
+  // ① 도전
+  if (L.step === 0) {
+    return layout(rg.bg, top, `${stepsBar(L)}<div data-run="ch">${questionCard(L.ch)}</div>
+      ${L.ch.done ? `<button class="btn mint" data-act="lstep" data-n="1">다음: 익히기</button>` : ''}`, L.ch.done ? tabletHtml(p, label) : sealedTablet(label));
+  }
+  // ② 익히기
+  if (L.step === 1) {
+    const heard = listen.heard.filter((n) => n >= rounds()).length;
+    const ch = L.ch;
+    const diff = ch.done ? `<div class="card"><div class="ttl" style="margin:0">${ch.grade === 'good' ? '도전 성공!' : '내 말과 정답'}</div>
+      <div class="diff">${ch.typed && ch.typed !== '(모름)' && ch.grade !== 'good' ? `<div class="me">${esc(ch.typed)}</div>` : ''}<div class="ok">${markPattern(ch.q.kind === 'challenge' ? ch.q.en : '', p.p, esc)}</div>
+      <div class="small">${esc(ch.check?.comment_ko || p.tip)}</div></div></div>` : '';
+    return layout(rg.bg, top, `${stepsBar(L)}${diff}
+      ${howCard(p)}
+      <div class="ttl" style="margin:6px 0 0">예문 듣기 <span class="small muted" style="font-family:var(--body)"><span class="st">밑줄</span> 강세 · <span class="lk">‿</span> 이어 읽기</span></div>
+      <div class="small muted" style="margin-top:-8px">▶를 누르면 그 문장을 ${rounds()}번 이어서 들려줘요. 다시 누르면 멈추고, 또 누르면 이어서 들어요.</div>
+      ${p.ex.map((_, i) => exampleCard(p, i)).join('')}
+      <div class="card row small"><span class="grow">${rounds()}번 다 들은 문장 <b>${heard}/3</b></span><span class="muted">바꿔 말하기를 하면 다 안 들어도 돼요</span></div>
+      <button class="btn mint" data-act="lstep" data-n="2">다음: 바꿔 말하기</button>`, tabletHtml(p, label));
+  }
+  // ③ 바꿔 말하기: 예문에서 바꿀 부분을 보여 주고, 직장 → 생활 순서로 하나씩
+  const ex = p.ex.find((e) => e.scene === 'W') ?? p.ex[p.ex.length - 1];
+  const sl = slotOf(ex.en, p.p);
+  const slotCard = `<div class="card" style="text-align:center"><div class="small muted">밑줄 친 부분만 바꾸면 내 문장</div>
+    <div class="slotline">${esc(sl.before)}${sl.pat ? `<b class="pt">${esc(sl.pat)}</b>` : ''}${sl.slot.startsWith(' ') ? ' ' : ''}<span class="slot-u">${esc(sl.slot.trim())}</span>${esc(sl.after)}</div></div>`;
+  const [w, l] = L.swaps;
+  const skipped = w.typed === '(건너뜀)';
+  const cards = `${skipped ? '' : `<div data-run="0">${questionCard(w, '내 상황 ① 직장')}</div>`}
+    ${w.done ? `<div data-run="1">${questionCard(l, '내 상황 ② 생활 · 자유롭게')}</div>` : ''}`;
+  const any = L.swaps.some((r) => r.done && r.grade !== 'again');
+  return layout(rg.bg, top, `${stepsBar(L)}${slotCard}${cards}
+    ${!w.done ? `<button class="link" data-act="skipswap">직장 상황은 건너뛰기</button>` : ''}
+    <button class="btn ${any ? '' : 'plain'}" data-act="engrave" ${L.saved ? 'disabled' : ''}>${ico('rune')}룬 각인하기</button>`, tabletHtml(p, label));
 }
 
 // ───────── 전투 (복습)
@@ -484,10 +605,16 @@ function battleView() {
 }
 
 // ───────── 보스전
-interface BossSt { chapter: number; runs: Run[]; i: number; good: number; done: boolean }
+/** 보스전: 객관식 5문제 → 마지막 일격 이야기 미션 3줄 (AI가 이야기를 지어 줌, 안 되면 예문으로) */
+interface BossSt { chapter: number; runs: Run[]; i: number; good: number; done: boolean; story: Promise<void> | null; waiting: boolean }
 let boss: BossSt | null = null;
+const BOSS_TOTAL = BOSS_MC + STORY_LINES;
 function startBoss(chapter: number) {
-  boss = { chapter, runs: bossQuiz(chapter, rnd).map(newRun), i: 0, good: 0, done: false };
+  boss = { chapter, runs: bossQuiz(chapter, rnd, BOSS_MC).map(newRun), i: 0, good: 0, done: false, story: null, waiting: false };
+  const B = boss, days = storyDays(chapter, rnd);
+  B.story = papi.story(days.map((d) => ({ p: byDay(d).p, m: byDay(d).m })))
+    .catch(() => storyFallback(days, rnd))
+    .then((lines) => { lines.forEach((l, k) => { const r = newRun({ kind: 'story', day: days[k], en: l.en, ko: l.ko, line: k }); r.typing = false; B.runs.push(r); }); });
   onFinish = (r) => { if (r.grade === 'good') boss!.good++; };
   const q = boss.runs[0].q; if (q.kind === 'listen') say(q.en);
   screen = 'boss'; render(); window.scrollTo(0, 0);
@@ -500,20 +627,31 @@ function bossView() {
     return layout('pe-bg-battle', `<div class="topbar">${backBtn()}<div class="chip">${esc(rg.name)} 보스전</div></div>`,
       `<div class="card" style="text-align:center"><img src="${art(win ? 'pe-hero-cast' : 'pe-face-sad')}" alt="" style="height:170px;margin:0 auto">
         <div class="ttl" style="justify-content:center">${win ? '보스 처치!' : '아쉽게 졌어요'}</div>
-        <div class="big-n">${B.good} / ${B.runs.length}</div>
-        <p style="margin:6px 0 0">${win ? `칭호 <b>${esc(rg.title)}</b> 획득! ${B.chapter < 8 ? `<br>${esc(regionOf(B.chapter + 1).name)}(으)로 가는 길이 열렸어요.` : '<br>룬 대륙의 모든 보스를 물리쳤어요!'}` : `${BOSS_PASS}개 이상 맞혀야 이겨요. 도감에서 헷갈린 룬을 다시 보고 도전해요.`}</p></div>
+        <div class="big-n">${B.good} / ${BOSS_TOTAL}</div>
+        <p style="margin:6px 0 0">${win ? `칭호 <b>${esc(rg.title)}</b> 획득! ${B.chapter < 8 ? `<br>${esc(regionOf(B.chapter + 1).name)}(으)로 가는 길이 열렸어요.` : '<br>룬 대륙의 모든 보스를 물리쳤어요!'}` : `${BOSS_TOTAL}개 중 ${BOSS_PASS}개 이상 맞혀야 이겨요. 도감에서 헷갈린 룬을 다시 보고 도전해요.`}</p></div>
       <button class="btn" data-act="home">${ico('castle')}마을로</button>`);
   }
   const run = B.runs[B.i];
-  const top = `<div class="topbar">${backBtn('home', '그만하기')}<div class="chip"><span class="grow">${esc(rg.name)} 보스전</span><span class="num">${B.i + 1}/${B.runs.length}</span></div></div>
+  if (!run || B.waiting) return layout('pe-bg-battle', `<div class="topbar">${backBtn('home', '그만하기')}<div class="chip">${esc(rg.name)} 보스전</div></div>`,
+    `<div class="qcard"><span class="ty">마지막 일격 · 이야기 미션</span><div class="spin"></div><div class="muted" style="text-align:center">망각의 왕이 이야기를 꺼내는 중…</div></div>`);
+  const q = run.q;
+  const story = q.kind === 'story' ? `<div class="card story">${B.runs.filter((r) => r.q.kind === 'story').map((r) => { const x = r.q as Extract<Question, { kind: 'story' }>; return `<p class="${r === run ? 'cur' : r.done ? 'ok' : ''}">${r.done ? (r.grade === 'again' ? '✗ ' : '✓ ') : r === run ? '▶ ' : ''}${esc(x.ko)}</p>`; }).join('')}</div>
+    <div class="small muted" style="text-align:center;margin-top:-4px">이 지역 룬으로 이야기를 영어로 들려주세요. 한 줄씩 말하면 돼요.</div>` : '';
+  const top = `<div class="topbar">${backBtn('home', '그만하기')}<div class="chip"><span class="grow">${esc(rg.name)} 보스전</span><span class="num">${B.i + 1}/${BOSS_TOTAL}</span></div></div>
     <div class="enemy"><span class="chip dark" style="font-size:14px">${ico('crown')}망각의 왕</span><div class="bar hp"><i style="width:${Math.max(0, 100 - (B.good / BOSS_PASS) * 100)}%"></i></div></div>
     <div class="arena"><img class="mon ${run.done && run.grade === 'good' ? 'hit' : ''}" src="${art('pe-mon-3')}" alt="보스"></div>`;
-  return layout('pe-bg-battle', top, `${questionCard(run)}
-    ${run.done ? `<button class="btn" data-act="bossnext">${B.i + 1 < B.runs.length ? '다음 공격' : '결과 보기'}</button>` : ''}`);
+  return layout('pe-bg-battle', top, `${story}${questionCard(run, q.kind === 'story' ? `마지막 일격 · 이야기 ${q.line + 1}/${STORY_LINES}` : undefined)}
+    ${run.done ? `<button class="btn" data-act="bossnext">${B.i + 1 < BOSS_TOTAL ? (B.i + 1 === BOSS_MC ? '마지막 일격: 이야기 미션' : '다음 공격') : '결과 보기'}</button>` : ''}`);
 }
-function bossNext() {
+async function bossNext() {
   if (!boss) return;
-  if (boss.i + 1 < boss.runs.length) { boss.i++; const q = boss.runs[boss.i].q; if (q.kind === 'listen') say(q.en); render(); window.scrollTo(0, 0); return; }
+  const B = boss;
+  if (B.i + 1 < BOSS_TOTAL) {
+    B.i++;
+    if (!B.runs[B.i]) { B.waiting = true; render(); await B.story; B.waiting = false; }
+    const q = B.runs[B.i]?.q; if (q?.kind === 'listen') say(q.en);
+    render(); window.scrollTo(0, 0); return;
+  }
   boss.done = true;
   if (boss.good >= BOSS_PASS && !st.bossCleared.includes(boss.chapter)) {
     st.bossCleared = [...st.bossCleared, boss.chapter].sort((a, b) => a - b);
@@ -647,7 +785,8 @@ function dexView() {
   }).join('');
   const counts = ALL_TIERS.map((tr) => ({ tr, n: [...runes.values()].filter((r) => tierOf(r.stage).key === tr.key).length }));
   const top = `<div class="topbar"><div class="chip"><span class="grow">룬 도감</span><span class="num">${runes.size}/${TOTAL}</span></div></div>
-    <div class="tabs">${REGIONS.map((r) => `<button class="${r.no === ch ? 'on' : ''}" data-act="dexch" data-c="${r.no}">${r.no} ${esc(r.name)}</button>`).join('')}</div>`;
+    <div class="tabs"><button class="${dexMine ? 'on' : ''}" data-act="dexmine">${ico('scroll')}내 문장 ${mine.length}</button>${REGIONS.map((r) => `<button class="${!dexMine && r.no === ch ? 'on' : ''}" data-act="dexch" data-c="${r.no}">${r.no} ${esc(r.name)}</button>`).join('')}</div>`;
+  if (dexMine) return layout(rg.bg, top, mineList(mine, true));
   return layout(rg.bg, top, `<div class="card"><div class="ttl" style="margin:0">${esc(rg.name)}</div>
       <div class="small muted" style="margin:0 0 10px">${esc(c.title)} · DAY ${c.days[0]}–${c.days[c.days.length - 1]}</div>
       <div class="slots">${slots}</div>
@@ -655,6 +794,16 @@ function dexView() {
       ${ch === EXTRA_CHAPTER ? '<div class="small muted" style="margin-top:10px">드라이브 문서에서 매주 일요일 저녁에 새 룬이 추가돼요. 보스는 없어요.</div>' : ''}</div>
     <div class="card"><div class="legend">${counts.map(({ tr, n }) => `<span><i style="--c:${tr.color}"></i>${tr.name} ${n}</span>`).join('')}<span><b style="color:var(--red)">!</b> 흐려진 룬</span></div></div>`);
 }
+
+/** 나의 문장 목록 (도감 '내 문장' 탭, 룬 상세) */
+function mineList(list: Mine[], intro: boolean) {
+  const rows = list.map((m) => `<div class="card mine"><button class="play" data-act="saymine" data-id="${m.id}" aria-label="듣기">${ico('play')}</button>
+    <div class="grow"><div class="en">${markPattern(m.en, byDay(m.day).p, esc)}</div><div class="ko">${esc(m.ko)}${m.ko ? ' · ' : ''}<button class="link inline" data-act="open" data-d="${m.day}">DAY ${m.day}</button> · ${m.scene === 'work' ? '직장' : '생활'} · ${when2(m.created_at)}</div></div>
+    <button class="iconbtn x" data-act="delmine" data-id="${m.id}" aria-label="지우기">×</button></div>`).join('');
+  return `${intro ? `<div class="card lav small">바꿔 말하기로 만든 <b>내 문장</b>이 모여요. 복습 전투에서 두 번에 한 번은 교재 예문 대신 내 문장이 나와요.</div>` : ''}
+    ${rows || '<div class="card small muted">아직 없어요. 새 룬을 각인할 때 \'바꿔 말하기\'를 하면 여기에 쌓여요.</div>'}`;
+}
+const when2 = (t: number) => { const d = kstDay(t); return d === kstDay() ? '오늘' : d === kstDay(now() - 86400_000) ? '어제' : `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`; };
 
 // ───────── 룬 상세
 let runePractice: Run | null = null;
@@ -669,6 +818,7 @@ function runeView() {
   return layout(rg.bg, top, `<div class="card row"><span class="grow">${starsOf(r.stage)}</span><span class="small">${wait}</span></div>
     ${howCard(p)}
     ${p.ex.map((_, i) => exampleCard(p, i)).join('')}
+    ${mineOf(p.day).length ? `<div class="ttl" style="margin:6px 0 0">내 문장</div>${mineList(mine.filter((m) => m.day === p.day), false)}` : ''}
     <div class="small muted" style="text-align:center">복습 ${r.reviews}번 · 잊은 횟수 ${r.lapses}번</div>`, tabletHtml(p, rg.name));
 }
 function when(ms: number) {
@@ -718,9 +868,9 @@ function modalView() {
   if (modal === 'learned') return `<div class="modal" data-act="closemodal"><div class="card"><img class="hero" src="${art('pe-face-happy')}" alt=""><div class="ttl" style="justify-content:center">새 룬 획득!</div><p style="margin:0"><b style="font-family:var(--en);font-size:19px">${esc(byDay(learn?.day ?? 1).p)}</b><br><span class="small muted">도감에 새싹 룬으로 들어갔어요</span></p><button class="btn" data-act="closemodal">확인</button></div></div>`;
   if (modal === 'engrave') {
     const heard = listen.heard.filter((n) => n >= rounds()).length;
-    return `<div class="modal"><div class="card"><img class="hero" src="${art('pe-face-wow')}" alt=""><div class="ttl" style="justify-content:center">아직 덜 들은 문장이 있어요</div>
-      <p style="margin:0">${rounds()}번 다 들은 문장 <b>${heard} / 3</b><br><span class="small muted">충분히 들을수록 오래 기억해요. 그래도 지금 각인할까요?</span></p>
-      <div class="btn-row"><button class="btn sm plain" data-act="closemodal">더 들을게요</button><button class="btn sm" data-act="engraveNow">각인하기</button></div></div></div>`;
+    return `<div class="modal"><div class="card"><img class="hero" src="${art('pe-face-wow')}" alt=""><div class="ttl" style="justify-content:center">입으로 한 번도 안 써 봤어요</div>
+      <p style="margin:0">바꿔 말하기 <b>0개</b> · ${rounds()}번 다 들은 문장 <b>${heard} / 3</b><br><span class="small muted">내 문장으로 한 번 말해 보면 훨씬 오래 기억해요. 그래도 지금 각인할까요?</span></p>
+      <div class="btn-row"><button class="btn sm plain" data-act="closemodal">해 볼게요</button><button class="btn sm" data-act="engraveNow">각인하기</button></div></div></div>`;
   }
   if (modal === 'battleEnd' && battle) {
     const b = battle, won = b.results.filter((r) => r.grade === 'good').length, lost = b.results.filter((r) => r.grade !== 'good').length, xp = b.results.reduce((n, r) => n + r.xp, 0);
@@ -808,10 +958,11 @@ app.addEventListener('click', async (e) => {
   const act = el.dataset.act!;
   if (act === 'closemodal') { if (e.target === el || el.tagName === 'BUTTON') { modal = ''; render(); } return; }
   // 지금 화면의 문제 카드
-  const run = screen === 'battle' ? battle?.run : screen === 'boss' ? boss?.runs[boss.i] : screen === 'skip' ? skip?.runs[skip.i] : screen === 'rune' ? runePractice : null;
+  const run = screen === 'battle' ? battle?.run : screen === 'boss' ? boss?.runs[boss.i] : screen === 'skip' ? skip?.runs[skip.i] : screen === 'rune' ? runePractice
+    : screen === 'learn' && learn ? learnRun(el.closest('[data-run]')?.getAttribute('data-run') ?? '') : null;
   if (run && handleQuestion(run, act, el)) return;
   switch (act) {
-    case 'tab': leave(); screen = el.dataset.t as Screen; if (screen === 'dex') dexChapter = 0; render(); window.scrollTo(0, 0);
+    case 'tab': leave(); screen = el.dataset.t as Screen; if (screen === 'dex') { dexChapter = 0; dexMine = false; } render(); window.scrollTo(0, 0);
       if (screen === 'settings') { pinfo = null; pushInfo().then((x) => { pinfo = x; render(); }).catch(() => {}); }
       break;
     case 'home': leave(); screen = 'home'; render(); window.scrollTo(0, 0); break;
@@ -822,6 +973,17 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'engrave': engrave(); break;
+    case 'lstep': learnStep(Number(el.dataset.n) as 0 | 1 | 2); break;
+    case 'skipswap': if (learn) { const w = learn.swaps[0]; w.typed = '(건너뜀)'; w.done = true; w.grade = null; render(); } break;
+    case 'mymine': leave(); screen = 'dex'; dexMine = true; render(); window.scrollTo(0, 0); break;
+    case 'dexmine': dexMine = true; render(); break;
+    case 'delmine': {
+      const id = Number(el.dataset.id);
+      if (!confirm('이 문장을 문장집에서 지울까요?')) break;
+      papi.delSentence(id).then(() => { setMineList(mine.filter((x) => x.id !== id)); render(); }).catch((err) => toast(errMsg(err)));
+      break;
+    }
+    case 'saymine': { const m = mine.find((x) => x.id === Number(el.dataset.id)); if (m) say(m.en); break; }
     case 'learnextra': leave(); startLearn(Number(el.dataset.d)); break;
     case 'engraveNow': modal = 'engrave'; engrave(); break;
     case 'quest': goQuest(el.dataset.q ?? ''); break;
@@ -838,7 +1000,7 @@ app.addEventListener('click', async (e) => {
     case 'skip': leave(); startSkip(Number(el.dataset.c)); break;
     case 'skipnext': skipNext(); break;
     case 'skipstop': if (skip) { skip.runs = skip.runs.slice(0, skip.i); skip.i = Math.max(0, skip.runs.length - 1); skipNext(); } break;
-    case 'dexch': dexChapter = Number(el.dataset.c); render(); break;
+    case 'dexch': dexChapter = Number(el.dataset.c); dexMine = false; render(); break;
     case 'open': leave(); runeDay = Number(el.dataset.d); screen = 'rune'; render(); window.scrollTo(0, 0); break;
     case 'practice': {
       const p = byDay(runeDay), i = Math.floor(rnd() * 3);
@@ -878,6 +1040,7 @@ async function boot() {
     const data = await papi.load();
     me = data.user;
     runes = new Map(data.progress.map((r) => [r.day, r]));
+    setMineList(data.sentences ?? []);
     st = { ...st, ...(data.state ?? {}) };
     if (!st.today || st.today.date !== kstDay()) st.today = emptyToday(kstDay());
     st.notify = Object.assign({ on: false, hour: 21 }, st.notify); // 예전 상태에 알림 칸이 없을 때
