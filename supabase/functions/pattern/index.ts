@@ -126,7 +126,7 @@ const P_COLS = 'day, stage, due, reviews, lapses, learned_at';
 const toP = (r: any) => ({ ...r, due: new Date(r.due).getTime(), learned_at: new Date(r.learned_at).getTime() });
 function validDay(v: unknown) {
   const d = Number(v);
-  if (!Number.isInteger(d) || d < 1 || d > 100) throw new HttpError(400, 'DAY 번호가 올바르지 않아요');
+  if (!Number.isInteger(d) || d < 1 || d > 10000) throw new HttpError(400, 'DAY 번호가 올바르지 않아요'); // 101~ = 나의 실전 룬
   return d;
 }
 

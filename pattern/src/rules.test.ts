@@ -8,10 +8,11 @@ const rune = (day: number, stage: number, extra: Partial<Rune> = {}): Rune => ({
 
 describe('교재', () => {
   it('100개 패턴, 예문 300개, DAY 순서대로', () => {
-    expect(PATTERNS.length).toBe(100);
-    expect(PATTERNS.map((p) => p.day)).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
+    const core = PATTERNS.filter((p) => !p.extra);
+    expect(core.length).toBe(100);
+    expect(core.map((p) => p.day)).toEqual(Array.from({ length: 100 }, (_, i) => i + 1));
     expect(PATTERNS.every((p) => p.ex.length === 3)).toBe(true);
-    expect(CHAPTERS.map((c) => c.days.length)).toEqual([18, 9, 6, 20, 6, 6, 17, 18]);
+    expect(CHAPTERS.slice(0, 8).map((c) => c.days.length)).toEqual([18, 9, 6, 20, 6, 6, 17, 18]);
   });
   it('모든 예문에 패턴의 고정 부분이 그대로 들어 있음 (빈칸·형광펜이 깨지지 않게)', () => {
     const miss = PATTERNS.flatMap((p) => p.ex.filter((e) => stemAt(e.en, p.p) < 0).map((e) => `${p.day} ${e.en}`));
@@ -30,6 +31,19 @@ describe('교재', () => {
   });
   it('헷갈리는 짝은 서로를 가리킴', () => {
     for (const [a, b] of PAIRS) { expect(pairOf(a)).toBe(b); expect(pairOf(b)).toBe(a); }
+  });
+});
+
+describe('나의 실전 룬 (드라이브)', () => {
+  const ex = PATTERNS.filter((p) => p.extra);
+  it('DAY 101부터 빈틈없이, 9번째 지역, 예문 3개와 설명 칸이 다 있음', () => {
+    expect(ex.map((p) => p.day)).toEqual(Array.from({ length: ex.length }, (_, i) => 101 + i));
+    expect(ex.every((p) => p.chapter === 9 && p.ex.length === 3 && p.form && p.use && p.note && p.m)).toBe(true);
+    expect(CHAPTERS.find((c) => c.no === 9)?.days).toEqual(ex.map((p) => p.day));
+  });
+  it('실전 룬은 기본 진도·보스에 끼지 않음', () => {
+    const all = Array.from({ length: 100 }, (_, i) => rune(i + 1, 1, { due: 9e12 }));
+    expect(nextDay(new Map(all.map((r) => [r.day, r])))).toBe(0);
   });
 });
 

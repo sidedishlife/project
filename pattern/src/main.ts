@@ -6,10 +6,10 @@ import { unlockAudio, playTimes, stopAudio, prefetchVoice, getRate, setRate } fr
 import { recordingSupported, startRecording, stopAndTranscribe, cancelRecording } from '../../src/recorder';
 import { compare, hintOf, type SpeakResult } from '../../src/speak';
 import { levelOf } from '../../src/game';
-import { CHAPTERS, byDay, chapterOf, regionOf, markPattern, REGIONS, TOTAL } from './content';
+import { CHAPTERS, byDay, chapterOf, regionOf, markPattern, REGIONS, TOTAL, isExtra, EXTRA_CHAPTER } from './content';
 import {
   tierOf, ALL_TIERS, monsterOf, monsterName, reviewQuestion, bossQuiz, makeOrder, orderCorrect, speakGrade, applyGrade,
-  battleQueue, dueRunes, learnLock, bossReady, chapterStart, currentChapter, nextDay, QUESTS, XP, emptyToday, QUESTION_LABEL, BOSS_PASS,
+  battleQueue, dueRunes, learnLock, bossReady, chapterStart, currentChapter, nextDay, extraWaiting, QUESTS, XP, emptyToday, QUESTION_LABEL, BOSS_PASS,
   type Rune, type Question, type Grade, type Today,
 } from './rules';
 import { papi, setOnLoggedOut, type Task, type Check } from './papi';
@@ -323,12 +323,14 @@ const howCard = (p: ReturnType<typeof byDay>) => `<div class="card how">
     <div class="form">${esc(p.form)}</div>
     <div class="hrow"><span class="hk">언제</span><span>${esc(p.use)}</span></div>
     <div class="hrow"><span class="hk warn">주의</span><span>${esc(p.note)}</span></div>
+    ${p.pron ? `<div class="hrow"><span class="hk pron">발음</span><span>${esc(p.pron)}</span></div>` : ''}
+    ${p.extra && p.source ? `<div class="small muted">출처: ${esc(p.source)}</div>` : ''}
   </div>`;
 /** 예문 카드: ▶ 그 문장만 N번 듣기 (다시 누르면 멈춤, 또 누르면 이어서) */
 const exampleCard = (p: ReturnType<typeof byDay>, i: number) => {
   const e = p.ex[i], playing = listen.cur === i, n = Math.min(listen.heard[i] ?? 0, rounds());
   return `<div class="card spell ${playing ? 'now' : ''}">
-    <div class="srow"><div class="grow"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="ko">${esc(e.ko)}</div></div></div>
+    <div class="srow"><div class="grow"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="ko">${esc(e.ko)}${e.scene === 'AI' ? ' <span class="tag" title="원문 예문이 모자라 보충한 예문">보충</span>' : ''}</div></div></div>
     <div class="sctl">
       <button class="play ${playing ? 'on' : ''}" data-act="sentence" data-i="${i}" aria-label="${playing ? '멈춤' : `이 문장 ${rounds()}번 듣기`}">${playing ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : ico('play')}</button>
       <div class="lc grow"><div class="bar mint"><i style="width:${Math.round((n / rounds()) * 100)}%"></i></div><span>${n === rounds() ? '✓ ' : ''}${n} / ${rounds()}</span></div>
@@ -382,7 +384,7 @@ async function finishLearn() {
   try {
     const rune = await papi.learn(learn.day);
     runes.set(rune.day, rune);
-    today().learned++;
+    if (isExtra(rune.day)) today().extra = (today().extra ?? 0) + 1; else today().learned++;
     learn.done = true;
     gain(XP.learn);
     modal = modal || 'learned';
@@ -600,7 +602,8 @@ function homeView() {
     <div class="card dialog"><img src="${art(rg.npc)}" alt=""><span class="who">${esc(rg.npcName)}</span><p>${npcLine()}</p></div>
     ${main}
     <div class="card"><div class="ttl">오늘의 퀘스트</div>${quests}</div>
-    ${nextCard}${skipBtn}`);
+    ${nextCard}${skipBtn}
+    ${extraWaiting(runes).length ? `<button class="card nextrune" data-act="tab" data-t="learn" style="text-align:left;background:var(--mint-l)"><span class="grow"><span class="small" style="display:block">나의 실전 룬</span><span class="p" style="display:block">새 룬 ${extraWaiting(runes).length}개 도착</span></span>${ico('rune')}</button>` : ''}`);
 }
 
 // ───────── 배우기 탭 (오늘의 룬)
@@ -617,7 +620,18 @@ function learnTabView() {
     : lock.why === 'boss' && bossReady(progress()) ? `<button class="btn lav" data-act="boss" data-c="${bossReady(progress())}">${ico('crown')}보스 도전</button>` : '';
   const todayList = [...runes.values()].filter((r) => kstDay(r.learned_at) === kstDay()).map((r) => `<button class="card spell" data-act="open" data-d="${r.day}" style="text-align:left"><span class="play">${ico('rune')}</span><span class="grow"><span class="en" style="display:block">${esc(byDay(r.day).p)}</span><span class="ko">${esc(byDay(r.day).m)}</span></span></button>`).join('');
   return layout(rg.bg, top, `${why ? `<div class="card">${why}</div>` : ''}${btn}
+    ${extraSection()}
     ${todayList ? `<div class="ttl" style="margin-top:6px">오늘 새긴 룬</div>${todayList}` : ''}`, tabletHtml(p, `${lock.ok ? '오늘의 룬' : '다음 룬'} · DAY ${p.day}`, false));
+}
+
+/** 나의 실전 룬: 드라이브 문서에서 매주 추가. 하루 개수 제한 없이 원할 때 각인 */
+function extraSection() {
+  const wait = extraWaiting(runes);
+  if (!wait.length) return '';
+  const rows = wait.map((d) => { const p = byDay(d); return `<button class="card spell" data-act="learnextra" data-d="${d}" style="text-align:left">
+      <span class="srow"><span class="grow"><span class="en" style="display:block">${esc(p.p)}</span><span class="ko">${esc(p.m)}</span></span><span class="tag" style="background:var(--mint);align-self:center">각인</span></span></button>`; }).join('');
+  return `<div class="ttl" style="margin-top:8px">나의 실전 룬 <span class="pill" style="font-size:13px">${wait.length}</span></div>
+    <div class="small muted" style="margin-top:-8px">드라이브의 '오늘의 패턴'·'자주 쓰는 말'에서 매주 일요일 저녁에 추가돼요. 하루 개수와 상관없이 언제든 새길 수 있어요.</div>${rows}`;
 }
 
 // ───────── 도감
@@ -627,7 +641,7 @@ function dexView() {
   const t = now(), nd = nextDay(runes);
   const slots = c.days.map((d) => {
     const r = runes.get(d);
-    if (!r) return `<button class="slot ${d === nd ? 'next' : 'lock'}" data-act="open" data-d="${d}" aria-label="DAY ${d}"><span class="dn">${d}</span>${d === nd ? `${gem('#ffffff')}<span class="tn">다음</span>` : '<b>?</b>'}</button>`;
+    if (!r) return `<button class="slot ${d === nd || isExtra(d) ? 'next' : 'lock'}" data-act="open" data-d="${d}" aria-label="DAY ${d}"><span class="dn">${d}</span>${d === nd ? `${gem('#ffffff')}<span class="tn">다음</span>` : isExtra(d) ? `${gem('#ffffff')}<span class="tn">새 룬</span>` : '<b>?</b>'}</button>`;
     const tr = tierOf(r.stage);
     return `<button class="slot ${r.due <= t ? 'fade' : ''}" data-act="open" data-d="${d}" aria-label="DAY ${d} ${tr.name}"><span class="dn">${d}</span>${gem(tr.color)}<span class="tn">${tr.name}</span></button>`;
   }).join('');
@@ -637,7 +651,8 @@ function dexView() {
   return layout(rg.bg, top, `<div class="card"><div class="ttl" style="margin:0">${esc(rg.name)}</div>
       <div class="small muted" style="margin:0 0 10px">${esc(c.title)} · DAY ${c.days[0]}–${c.days[c.days.length - 1]}</div>
       <div class="slots">${slots}</div>
-      ${st.bossCleared.includes(ch) ? `<div class="small" style="margin-top:10px">${ico('crown')} 보스 처치 · 칭호 ${esc(rg.title)}</div>` : ''}</div>
+      ${st.bossCleared.includes(ch) ? `<div class="small" style="margin-top:10px">${ico('crown')} 보스 처치 · 칭호 ${esc(rg.title)}</div>` : ''}
+      ${ch === EXTRA_CHAPTER ? '<div class="small muted" style="margin-top:10px">드라이브 문서에서 매주 일요일 저녁에 새 룬이 추가돼요. 보스는 없어요.</div>' : ''}</div>
     <div class="card"><div class="legend">${counts.map(({ tr, n }) => `<span><i style="--c:${tr.color}"></i>${tr.name} ${n}</span>`).join('')}<span><b style="color:var(--red)">!</b> 흐려진 룬</span></div></div>`);
 }
 
@@ -646,7 +661,9 @@ let runePractice: Run | null = null;
 function runeView() {
   const p = byDay(runeDay), r = runes.get(runeDay), rg = regionOf(p.chapter);
   const top = `<div class="topbar">${backBtn('tab', '도감으로', 'data-t="dex"')}<div class="chip"><span class="grow">DAY ${p.day}</span>${r ? `<span class="tag" style="background:${tierOf(r.stage).color};font-size:12px">${tierOf(r.stage).name}</span>` : ''}</div></div>`;
-  if (!r) return layout(rg.bg, top, `<div class="card">아직 새기지 않은 룬이에요. 순서가 되면 마을에서 각인할 수 있어요.</div>${howCard(p)}`, tabletHtml(p, rg.name));
+  if (!r) return layout(rg.bg, top, p.extra
+    ? `${howCard(p)}<button class="btn" data-act="learnextra" data-d="${p.day}">${ico('rune')}지금 각인하기</button>`
+    : `<div class="card">아직 새기지 않은 룬이에요. 순서가 되면 마을에서 각인할 수 있어요.</div>${howCard(p)}`, tabletHtml(p, rg.name));
   const wait = r.due <= now() ? '지금 잊음이가 노리는 중!' : `다음 전투: ${when(r.due)}`;
   listenCtx(`rune-${p.day}`);
   return layout(rg.bg, top, `<div class="card row"><span class="grow">${starsOf(r.stage)}</span><span class="small">${wait}</span></div>
@@ -805,6 +822,7 @@ app.addEventListener('click', async (e) => {
       break;
     }
     case 'engrave': engrave(); break;
+    case 'learnextra': leave(); startLearn(Number(el.dataset.d)); break;
     case 'engraveNow': modal = 'engrave'; engrave(); break;
     case 'quest': goQuest(el.dataset.q ?? ''); break;
     case 'sentence': {

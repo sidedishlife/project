@@ -1,5 +1,5 @@
 // 게임 규칙: 등급별 문제 종류, 정답 판정, 오늘 배울 수 있는지, 보스 출현, 퀘스트
-import { PATTERNS, CHAPTERS, byDay, chapterOf, stem, stemAt, hasPattern, sameSentence, type Pattern } from './content';
+import { PATTERNS, CHAPTERS, CORE, EXTRA_DAYS, byDay, chapterOf, stem, stemAt, hasPattern, sameSentence, type Pattern } from './content';
 
 export interface Rune { day: number; stage: number; due: number; reviews: number; lapses: number; learned_at: number }
 export type Grade = 'again' | 'hard' | 'good';
@@ -134,12 +134,15 @@ export const REVIEW_CAP = 30;
 export const dueRunes = (runes: Iterable<Rune>, now: number) => [...runes].filter((r) => r.due <= now).sort((a, b) => a.due - b.due);
 /** 오늘 싸울 잊음이 (하루 최대 30마리) */
 export const battleQueue = (runes: Iterable<Rune>, now: number) => dueRunes(runes, now).slice(0, REVIEW_CAP);
-export const nextDay = (runes: Map<number, Rune>) => { for (let d = 1; d <= PATTERNS.length; d++) if (!runes.has(d)) return d; return 0; };
+/** 다음에 배울 기본 패턴 (실전 룬은 따로) */
+export const nextDay = (runes: Map<number, Rune>) => { for (let d = 1; d <= CORE; d++) if (!runes.has(d)) return d; return 0; };
+/** 아직 새기지 않은 실전 룬 (하루 개수 제한 없이 원할 때) */
+export const extraWaiting = (runes: Map<number, Rune>) => EXTRA_DAYS.filter((d) => !runes.has(d));
 
 /** 보스가 나온 챕터: 모든 패턴을 배웠고 모두 브론즈 이상, 아직 안 깸 */
 export function bossReady(pr: Pick<Progress, 'runes' | 'bossCleared'>): number {
   for (const c of CHAPTERS) {
-    if (pr.bossCleared.includes(c.no)) continue;
+    if (c.extra || pr.bossCleared.includes(c.no)) continue; // 실전 룬 지역은 보스 없음
     if (c.days.every((d) => (pr.runes.get(d)?.stage ?? -1) >= 1)) return c.no;
   }
   return 0;
@@ -174,12 +177,13 @@ export function chapterStart(runes: Map<number, Rune>): number {
 
 // ── 오늘의 퀘스트·경험치
 export const XP = { learn: 20, good: 10, hard: 5, again: 2, combo: 2, speak: 5, apply: 15, boss: 100, streakPerDay: 5, streakMax: 50 };
-export interface Today { date: string; reviewed: number; learned: number; spoken: number; applied: number; claimed: string[] }
+/** learned = 기본 패턴(하루 개수 제한 대상), extra = 실전 룬 */
+export interface Today { date: string; reviewed: number; learned: number; extra?: number; spoken: number; applied: number; claimed: string[] }
 export const emptyToday = (date: string): Today => ({ date, reviewed: 0, learned: 0, spoken: 0, applied: 0, claimed: [] });
 export interface Quest { id: string; label: string; goal: number; xp: number; progress: (t: Today, dueLeft: number) => number }
 export const QUESTS: Quest[] = [
   { id: 'battle', label: '잊음이 모두 물리치기', goal: 1, xp: 30, progress: (t, dueLeft) => (t.reviewed > 0 && dueLeft === 0 ? 1 : 0) },
-  { id: 'learn', label: '새 룬 1개 각인', goal: 1, xp: 20, progress: (t) => Math.min(1, t.learned) },
+  { id: 'learn', label: '새 룬 1개 각인', goal: 1, xp: 20, progress: (t) => Math.min(1, t.learned + (t.extra ?? 0)) },
   { id: 'speak', label: '말해서 공격 3번 성공', goal: 3, xp: 20, progress: (t) => Math.min(3, t.spoken) },
   { id: 'apply', label: '응용 주문 1번 성공', goal: 1, xp: 20, progress: (t) => Math.min(1, t.applied) },
 ];

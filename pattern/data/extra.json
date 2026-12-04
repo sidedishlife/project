@@ -1,0 +1,128 @@
+{
+  "note": "나의 실전 룬(9번째 지역). 구글 드라이브 '오늘의 패턴'·'주간 자주 쓰는 말' 문서에서 매주 자동으로 추가. day는 101부터. key = 예문 속에서 찾는 고정 부분(없으면 p에서 ~·?를 뺀 것). ex = [영어, 한국어, 출처(D=문서 원문, AI=예문이 모자라 보충)]",
+  "synced": [
+    { "id": "1wiy-VT5vjRc0YepvrSz6vpzkWA_ofDcFPrglJOMKLgA", "title": "2026-12-02 오늘의 패턴 — We need to align on ~" },
+    { "id": "1wNnUoEQg9SgVd0BJIPvHtrrm59uaQMOhT_INo87VueE", "title": "2026-12-03 오늘의 패턴 — Let's hold off on ~" },
+    { "id": "1l48uLsAzvDPH8-gLvcI8MjTYNF4l1thyb7jQOC77Wfk", "title": "2026-12-04 오늘의 패턴 — Let's touch base on ~" },
+    { "id": "1-6ZPRB0bGmP4URRA_o5aelRuwqDM7aN3k4GD0OA73ps", "title": "2026-12-04 주간 자주 쓰는 말 영어 표현" }
+  ],
+  "patterns": [
+    {
+      "day": 101, "added": "2026-12-04", "source": "2026-12-02 오늘의 패턴",
+      "p": "We need to align on ~", "m": "~에 대해 의견을 맞춰야 해요", "tip": "회의·보고 전에 방향과 기준을 서로 맞출 때.",
+      "form": "We need to align on + 명사 (범위·기준·일정·담당)",
+      "use": "보고나 결정 전에 서로 생각이 다를 수 있는 것을 먼저 맞추자고 할 때. 의견 차이를 부드럽게 정리하는 회의 단골 표현이에요.",
+      "note": "사람과 맞출 땐 align with + 사람 (I'll align with the PM). 목적어 없이 We need to align. 만 써도 돼요.",
+      "pron": "위 니드 투 얼라인 온 → '니뚜', '얼라이논'처럼 이어서",
+      "ex": [
+        ["We need to align on the scope of the pilot before we present it to leadership.", "경영진 보고 전에 기술 실증 범위부터 서로 기준을 맞출 필요가 있습니다.", "D"],
+        ["We need to align on who owns each deliverable by the end of this week.", "이번 주 말까지 각 산출물을 누가 맡을지 맞출 필요가 있어요.", "D"],
+        ["We need to align on what time we're leaving tomorrow morning.", "내일 아침 몇 시에 출발할지 서로 맞춰 둬야 해요.", "D"]
+      ]
+    },
+    {
+      "day": 102, "added": "2026-12-04", "source": "2026-12-03 오늘의 패턴",
+      "p": "Let's hold off on ~", "m": "~은 잠시 보류합시다 / 미뤄 둡시다", "tip": "성급히 확정하지 않고 잠시 멈춰 둘 때.",
+      "form": "Let's hold off on + 명사 / -ing",
+      "use": "판단이나 실행을 잠시 멈추자고 할 때. 거절이 아니라 '조금 있다가'라는 느낌이라 회의에서 부드럽게 쓰기 좋아요.",
+      "note": "on 뒤 동사는 -ing (hold off on buying). 언제까지인지 until ~을 붙이면 훨씬 명확해요.",
+      "pron": "레츠 홀드 오프 온 → [레츠 홀도폰] (hold off, off on이 이어짐)",
+      "ex": [
+        ["Let's hold off on the final budget approval until the technical validation is complete.", "기술 실증이 끝날 때까지 최종 예산 승인은 잠시 보류합시다.", "D"],
+        ["Let's hold off on locking in the schedule until we hear back from the partner team.", "협력 팀 회신을 받을 때까지 일정 확정은 잠시 미뤄 둡시다.", "D"],
+        ["Let's hold off on buying a new device until next month's lineup comes out.", "다음 달 신제품이 나올 때까지 새 기기 구매는 잠시 보류하자.", "D"]
+      ]
+    },
+    {
+      "day": 103, "added": "2026-12-04", "source": "2026-12-04 오늘의 패턴",
+      "p": "Let's touch base on ~", "key": "touch base on", "m": "~에 대해 잠깐 점검해요 / 얘기 맞춰 봐요", "tip": "진행 상황을 짧게 확인하자고 할 때.",
+      "form": "Let's touch base on + 명사 · Can we touch base on ~?",
+      "use": "긴 회의가 아니라 '잠깐 얘기해서 확인하자'는 느낌. 진행 상황 점검, 일정 확인에 자주 써요.",
+      "note": "사람과 연락할 땐 touch base with + 사람 (I'll touch base with Kim tomorrow).",
+      "pron": "렛츠 터치 베잇 온 → touch와 base에 강세, '베잇-온'처럼 부드럽게",
+      "ex": [
+        ["Let's touch base on the weekly research summary before submitting it to the director.", "실장님께 올리기 전에 주간 연구 요약을 간단히 점검해 봅시다.", "D"],
+        ["Can we touch base on the data pipeline schedule early next week?", "다음 주 초에 데이터 파이프라인 일정에 대해 짧게 맞춰 볼 수 있을까요?", "D"],
+        ["Let's touch base on our weekend dinner plans later this afternoon.", "오늘 오후 늦게 주말 저녁 약속 얘기 다시 해 봐요.", "D"]
+      ]
+    },
+    {
+      "day": 104, "added": "2026-12-04", "source": "2026-12-04 주간 자주 쓰는 말",
+      "p": "Could you take care of ~?", "key": "take care of", "m": "~ 좀 챙겨 줄래요? / 처리해 줄래요?", "tip": "일의 마무리를 통째로 맡길 때.",
+      "form": "Could you take care of + 일(명사)? · 내가 맡을 땐 I'll take care of ~",
+      "use": "'챙겨 줘', '처리해'처럼 일을 통째로 맡길 때. do보다 훨씬 자연스러워요. 내가 맡을 땐 I'll take care of it.",
+      "note": "사람·동물을 돌볼 때도 같은 말 (take care of my kids). 짧게는 Can you handle ~?",
+      "pron": "테잌 케어 오브 → '테이케어러브'처럼 이어서",
+      "ex": [
+        ["Could you take care of the weekly report draft before 4 PM?", "오후 4시 전까지 주간업무 보고서 초안 좀 챙겨 줄래요?", "D"],
+        ["I'll take care of the hotel booking for the business trip.", "출장 호텔 예약은 제가 처리할게요.", "AI"],
+        ["Can you take care of the dog this weekend?", "이번 주말에 강아지 좀 봐 줄래?", "AI"]
+      ]
+    },
+    {
+      "day": 105, "added": "2026-12-04", "source": "2026-12-04 주간 자주 쓰는 말",
+      "p": "How come ~?", "m": "왜 ~하지? / 어째서 ~야?", "tip": "따지지 않고 궁금해하는 '왜?'.",
+      "form": "How come + 주어 + 동사? (평서문 어순 그대로)",
+      "use": "Why보다 부드럽게, 궁금해서 묻는 느낌. '왜 끊기니', '왜 다르게 보이지' 같은 말에 딱이에요.",
+      "note": "어순 주의: How come it looks ~? (O) / How come does it look ~? (X). Why를 쓰면 Why does it ~?",
+      "pron": "하우 컴 → '하우컴' 한 덩어리로",
+      "ex": [
+        ["How come the document looks different on mobile?", "모바일에서 왜 문서가 다르게 보이지?", "D"],
+        ["How come the call keeps dropping after 30 seconds?", "왜 30초만 지나면 통화가 계속 끊기지?", "AI"],
+        ["How come you're up so early today?", "오늘 왜 이렇게 일찍 일어났어?", "AI"]
+      ]
+    },
+    {
+      "day": 106, "added": "2026-12-04", "source": "2026-12-04 주간 자주 쓰는 말",
+      "p": "Let's stick with ~", "key": "stick with", "m": "~로 계속 가요 / ~로 맞춰요", "tip": "정한 방식·서식을 유지하자고 할 때.",
+      "form": "Let's stick with + 명사 (+ going forward)",
+      "use": "'앞으로도 이 형식으로 맞춰'처럼 정한 것을 바꾸지 말자고 할 때. going forward(앞으로도)와 자주 짝을 이뤄요.",
+      "note": "계획·규칙을 지킬 땐 stick to도 써요 (stick to the plan). 크기 조절은 Scale it down/up a bit.",
+      "pron": "스틱 윋 → '스티퀴드'처럼 이어서",
+      "ex": [
+        ["That font size works well, so let's stick with this format going forward.", "이 폰트 크기 적정하네요. 앞으로도 이 형식으로 맞춥시다.", "D"],
+        ["Let's stick with the original schedule for now.", "일단은 원래 일정대로 갑시다.", "AI"],
+        ["I think I'll stick with coffee, thanks.", "저는 그냥 커피 마실게요, 고마워요.", "AI"]
+      ]
+    },
+    {
+      "day": 107, "added": "2026-12-04", "source": "2026-12-04 주간 자주 쓰는 말",
+      "p": "~ sounds a bit awkward", "key": "sounds a bit awkward", "m": "~이 좀 어색해 / 어색하게 들려", "tip": "표현이 부자연스러울 때 부드럽게 지적.",
+      "form": "주어(문장·표현) + sounds a bit awkward / sounds a bit off",
+      "use": "문장이나 말투가 부자연스러울 때. a bit을 넣으면 지적이 훨씬 부드러워져요.",
+      "note": "글씨가 작아 잘 안 읽히면 It's hard to read (readability is low보다 자연스러움).",
+      "pron": "사운즈 어 빗 어쿼드 → awkward는 앞에 강세 '어-쿼드'",
+      "ex": [
+        ["This phrasing sounds a bit awkward, so let's make it more natural.", "이 표현이 좀 어색한데, 더 자연스럽게 고쳐 봅시다.", "D"],
+        ["The last sentence sounds a bit awkward to me.", "마지막 문장이 저한테는 좀 어색하게 들려요.", "AI"],
+        ["My English sounds a bit awkward on the phone.", "전화로 하면 내 영어가 좀 어색하게 들려.", "AI"]
+      ]
+    },
+    {
+      "day": 108, "added": "2026-12-04", "source": "2026-12-04 주간 자주 쓰는 말",
+      "p": "I'll take it from here", "m": "여기부턴 제가 할게요", "tip": "이어받아 직접 마무리하겠다고 할 때.",
+      "form": "I'll take it from here (통째로 외우는 말)",
+      "use": "'내가 직접 할게'처럼 남이 하던 일을 이어받을 때. 도와준 사람에게 고맙다고 하면서 정리하는 느낌이에요.",
+      "note": "'됐다·충분하다'는 We're good / All set.",
+      "pron": "아일 테이킷 프럼 히어 → take it이 '테이킷'으로 붙어요",
+      "ex": [
+        ["Thanks for checking, I'll take it from here.", "확인해 줘서 고마워요. 여기부턴 제가 직접 할게요.", "D"],
+        ["I'll take it from here, you can head home.", "여기부턴 내가 할게, 퇴근해도 돼.", "AI"],
+        ["Got it. I'll take it from here and send the final version.", "알겠어요. 여기서부턴 제가 맡아서 최종본 보낼게요.", "AI"]
+      ]
+    },
+    {
+      "day": 109, "added": "2026-12-04", "source": "2026-12-04 주간 자주 쓰는 말",
+      "p": "I'm bummed out about ~", "key": "bummed out", "m": "~ 때문에 속상해", "tip": "결과가 아쉽고 속상할 때.",
+      "form": "I'm (pretty) bummed out (about + 명사 / -ing)",
+      "use": "시험·공모전처럼 결과가 아쉬울 때 sad보다 훨씬 자주 쓰는 일상 표현. 업무 자리에선 I'm disappointed.",
+      "note": "친구 사이 말투예요. 상대를 위로할 땐 That's a bummer. (아쉽다)",
+      "pron": "아임 범드 아웃 → '범다웃'처럼 이어서",
+      "ex": [
+        ["We didn't make it past the prelims. I'm pretty bummed out.", "예선에서 떨어졌대요. 꽤 속상하네요.", "D"],
+        ["I'm bummed out about missing the concert.", "콘서트를 놓쳐서 속상해.", "AI"],
+        ["She was bummed out about the rain on her trip.", "걔는 여행 중에 비가 와서 속상해했어.", "AI"]
+      ]
+    }
+  ]
+}
