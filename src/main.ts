@@ -8,6 +8,7 @@ import { recordingSupported, startRecording, stopAndTranscribe, cancelRecording 
 import { MASTERED_STAGE, schedule } from '../supabase/functions/api/srs';
 import { XP, levelOf, regionOf, tierOf, ALL_TIERS, QUESTS, REGIONS, BADGES, CHAPTERS, monsterName, emptyDay, emptyTotals, needFor, type Day, type Totals, type Ctx } from './game';
 import { compare, hintOf, type SpeakResult } from './speak';
+import { pronLine, keyPhrase, sentenceHtml } from './sentence';
 import { mergedHistory, streaks, heatmap, bars, breakdown, amount, type Period, type History } from './report';
 import { heroImg, castImg, faceImg, faceUrl, monsterImg, sceneBg, preloadArt, npcImg } from './art';
 
@@ -349,7 +350,8 @@ function createView() {
     html += `<section class="panel result">
       <div class="ribbon">${create.saved ? '배운 주문' : '새 주문'}</div>
       <p class="en">${tappable(r.en)}</p>
-      <p class="hint">모르는 단어를 누르면 뜻이 나와요</p>
+      <p class="dc-pron">${pronLine(r.en)}</p>
+      <p class="hint">모르는 단어를 누르면 뜻이 나와요 · <u class="st">밑줄</u> 강세 · <i class="lk">‿</i> 이어 읽기</p>
       ${rateButtons()}
       <div class="btns">
         <button class="btn wood" data-act="c-play1">🔊 한 번</button>
@@ -408,7 +410,7 @@ function reviewView() {
       <p class="hint center">떠올린 영어를 소리 내어 말하면 정확도로 공격해요</p>`;
   } else {
     const sug = speakSt.key === `r:${c.id}` && speakSt.result ? (speakSt.result.score >= 80 ? 'good' : speakSt.result.score >= 50 ? 'hard' : 'again') : '';
-    html += `<p class="en">${tappable(c.en)}</p>
+    html += `<p class="en">${sentenceHtml(c.en, keyPhrase(c))}</p><p class="dc-pron">${pronLine(c.en)}</p>
       ${speakSt.key === `r:${c.id}` && speakSt.result ? speakPanel(`r:${c.id}`) : ''}
       ${rateButtons()}
       <div class="btns">
@@ -525,6 +527,46 @@ function reportView() {
   </main>`;
 }
 
+// 도감 카드: 핵심 표현 강조 · 발음 줄(강세 밑줄, 이어 읽기 ‿) · 뜻 · ▶ 반복 듣기
+const dplay = { id: '', heard: 0, playing: false };
+function dexCard(c: Card, detail = false) {
+  const t = tierOf(c.stage);
+  const heard = dplay.id === c.id ? dplay.heard : 0;
+  const on = dplay.id === c.id && dplay.playing;
+  return `<div class="dcard" style="--tc:${t.color}">
+    <div class="dc-top"><span class="dex-tier">${t.icon} ${t.name}</span><small>다음 출현 ${when(c.due)}</small>${detail ? '' : `<button class="dc-open" data-detail="${c.id}">자세히 ›</button>`}</div>
+    <p class="dc-en" ${detail ? '' : `data-detail="${c.id}"`}>${sentenceHtml(c.en, keyPhrase(c), detail)}</p>
+    <p class="dc-pron">${pronLine(c.en)}</p>
+    <p class="dc-ko">${esc(c.ko)}</p>
+    <div class="dc-play"><button class="play ${on ? 'on' : ''}" data-dplay="${c.id}" aria-label="${on ? '멈추기' : '이어 듣기'}">${on ? '❚❚' : '▶'}</button>
+      <div class="dc-bar"><i data-dbar="${c.id}" style="width:${Math.min(100, (heard / repeat) * 100)}%"></i></div><b data-dnum="${c.id}">${heard} / ${repeat}</b></div>
+  </div>`;
+}
+const dexLegend = () => `<p class="dc-legend"><u class="st">밑줄</u> 강세 · <i class="lk">‿</i> 이어 읽기 · ▶를 누르면 ${repeat}번 이어서 들려줘요. 다시 누르면 멈추고, 또 누르면 이어서 들어요.</p>`;
+
+async function toggleDexPlay(id: string) {
+  const c = cards.find((x) => x.id === id);
+  if (!c) return;
+  if (dplay.id === id && dplay.playing) { stopAudio(); dplay.playing = false; return render(); }
+  if (dplay.id !== id) { stopAudio(); dplay.id = id; dplay.heard = 0; }
+  if (dplay.heard >= repeat) dplay.heard = 0;
+  dplay.playing = true; render();
+  const before = dplay.heard;
+  const ui = () => {
+    const bar = document.querySelector(`[data-dbar="${id}"]`) as HTMLElement | null;
+    if (bar) bar.style.width = `${Math.min(100, (dplay.heard / repeat) * 100)}%`;
+    const num = document.querySelector(`[data-dnum="${id}"]`);
+    if (num) num.textContent = `${dplay.heard} / ${repeat}`;
+  };
+  let got = 0;
+  try { got = await playTimes(c.en, repeat - before, (n) => { if (dplay.id === id) { dplay.heard = before + n; ui(); } }); }
+  catch (e) { toast(errMsg(e)); }
+  if (dplay.id === id) dplay.playing = false;
+  if (got) api.listen(id, got).then((u) => { cards = cards.map((x) => (x.id === u.id ? u : x)); }).catch(() => {});
+  if (dplay.id === id && dplay.heard >= repeat) { gain(XP.loop, (d) => { d.loops++; }); floatXP(`🔁 +${XP.loop} XP`); }
+  render();
+}
+
 function listView() {
   if (!cards.length) return `<main><section class="panel center"><div class="ribbon">도감</div><p>아직 배운 주문이 없어요</p><button class="btn gold" data-go="create">✨ 첫 주문 배우기</button></section></main>`;
   const counts = Object.fromEntries(ALL_TIERS.map((t) => [t.key, cards.filter((c) => tierOf(c.stage).key === t.key).length]));
@@ -532,12 +574,9 @@ function listView() {
   return `<main><section class="panel">
     <div class="ribbon">도감 ${cards.length}</div>
     <div class="tiers"><button class="chip ${tierFilter ? '' : 'on'}" data-tier="">전체</button>${ALL_TIERS.map((t) => `<button class="chip ${tierFilter === t.key ? 'on' : ''}" data-tier="${t.key}">${t.icon} ${counts[t.key]}</button>`).join('')}</div>
-    <p class="hint">복습할수록 등급이 올라가고, 잊으면 내려가요</p>
-    <div class="dex">${shown.map((c) => {
-      const t = tierOf(c.stage);
-      return `<button class="dex-card" style="--tc:${t.color}" data-detail="${c.id}">
-        <span class="dex-tier">${t.icon} ${t.name}</span><b>${esc(c.en)}</b><span class="muted">${esc(c.ko)}</span><small>다음 출현 ${when(c.due)}</small></button>`;
-    }).join('')}</div>
+    ${rateButtons()}
+    ${dexLegend()}
+    <div class="dex">${shown.map((c) => dexCard(c)).join('') || '<p class="hint center">이 등급의 주문이 아직 없어요</p>'}</div>
   </section></main>`;
 }
 
@@ -547,10 +586,9 @@ function detailView() {
   const t = tierOf(c.stage);
   return `<main><section class="panel" style="--tc:${t.color}">
       <div class="ribbon">${t.icon} ${t.name} 주문</div>
-      <p class="ko">${esc(c.ko)}</p>
-      <p class="en">${tappable(c.en)}</p>
+      ${dexLegend()}
+      ${dexCard(c, true)}
       ${rateButtons()}
-      <div class="btns"><button class="btn wood" data-act="d-play">🔊 한 번</button><button class="btn wood" data-act="d-loop">🔁 ${repeat}번</button></div>
       ${speakPanel(`d:${c.id}`)}
       <button class="btn wood" data-go="list">← 도감으로</button>
       ${c.alts.length ? `<div class="alts"><div class="sub">다른 표현</div>${c.alts.map((a) => `<p>${tappable(a)}</p>`).join('')}</div>` : ''}
@@ -636,6 +674,7 @@ async function start() {
 
 function go(s: Screen) {
   stopAudio();
+  dplay.playing = false;
   if (create.recording) { cancelRecording(); create.recording = false; }
   if (s === 'review' && screen !== 'review') { review.queue = dueCards(); review.i = 0; review.revealed = false; review.done = 0; review.heard = 0; review.combo = 0; review.xp = 0; review.hint = false; }
   if (speakSt.recording) cancelRecording();
@@ -808,7 +847,7 @@ app.addEventListener('input', (e) => {
 });
 
 app.addEventListener('click', async (e) => {
-  const el = (e.target as HTMLElement).closest('button, .w, [data-quest], [data-act], [data-region]') as HTMLElement | null;
+  const el = (e.target as HTMLElement).closest('button, .w, [data-quest], [data-act], [data-region], [data-detail]') as HTMLElement | null;
   if (!el) return;
   const d = el.dataset;
   if (d.go) return go(d.go as Screen);
@@ -823,6 +862,7 @@ app.addEventListener('click', async (e) => {
     return showStory(d.region as keyof typeof CHAPTERS);
   }
   if (d.speak) return toggleSpeak(d.speak);
+  if (d.dplay) return toggleDexPlay(d.dplay);
   if (d.tier !== undefined) { tierFilter = d.tier; return render(); }
   if (d.word) {
     const sentence = el.closest('p')?.textContent ?? '';

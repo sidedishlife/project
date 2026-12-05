@@ -307,3 +307,32 @@ button.mini-stat:active { transform: translateY(2px); }
 .bars.month small { font-size: 9px; }
 .r-sum { background: #fff7df; border-radius: 10px; padding: 8px 10px; font-size: 15px; text-align: center; }
 .r-sum b { color: var(--green); }
+
+/* ── 리본 겹침 수정: 리본(약 40px)이 패널 위로 걸치므로 위쪽 여백 확보 */
+.panel { margin-top: 26px; padding-top: 34px; }
+.panel.mini-stat { margin-top: 0; padding-top: 10px; }
+.busy .panel { padding-top: 14px; }
+.pop { padding-top: 36px; }
+
+/* ── 도감 카드 (핵심 표현 · 발음 줄 · 뜻 · 반복 듣기) */
+.dc-legend { font-size: 13px; color: var(--ink-l); line-height: 1.6; }
+.dcard { background: #fffaf0; border: 3px solid var(--wood-dd); border-left: 8px solid var(--tc, var(--wood)); border-radius: 18px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 3px 0 rgba(58, 34, 15, .35); }
+.dc-top { display: flex; align-items: center; gap: 8px; }
+.dc-top small { color: var(--ink-l); font-size: 12px; flex: 1; }
+.dc-open { background: none; border: 0; color: var(--wood); font: inherit; font-size: 14px; padding: 2px 0; min-height: 0; }
+.dc-en { font-family: -apple-system, 'Nunito', 'Segoe UI', sans-serif; font-size: 22px; font-weight: 700; line-height: 1.35; color: #2a1d33; cursor: pointer; }
+.dc-en .w { border-bottom: 0; }
+mark.key { background: #f8d888; color: inherit; border-radius: 6px; padding: 0 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.dc-pron, p.dc-pron { font-family: -apple-system, 'Nunito', 'Segoe UI', sans-serif; font-size: 17px; line-height: 1.6; color: #6b5a72; }
+u.st { text-decoration: none; border-bottom: 3px solid #e3849c; color: #2a1d33; font-weight: 700; padding-bottom: 1px; }
+.wk { color: #6b5a72; }
+i.lk { font-style: normal; color: #3f8f6e; font-weight: 700; margin: 0 1px; }
+.dc-ko { font-size: 16px; color: #3a2a3f; }
+.dc-play { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.dc-play .play { width: 52px; height: 52px; flex: none; border-radius: 50%; border: 3px solid #2a1d33; background: #8fdcc6; color: #2a1d33; font-size: 18px; padding: 0; min-height: 0; display: flex; align-items: center; justify-content: center; }
+.dc-play .play.on { background: #f8d888; }
+.dc-play .play:active { transform: scale(.94); }
+.dc-bar { flex: 1; height: 12px; border: 3px solid #2a1d33; border-radius: 999px; background: #f6ead0; overflow: hidden; }
+.dc-bar i { display: block; height: 100%; background: #8fdcc6; transition: width .3s; }
+.dc-play b { font-size: 15px; min-width: 54px; text-align: right; color: #2a1d33; }
+.dex { gap: 12px; }
