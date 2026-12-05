@@ -8,7 +8,7 @@ import { recordingSupported, startRecording, stopAndTranscribe, cancelRecording 
 import { MASTERED_STAGE, schedule } from '../supabase/functions/api/srs';
 import { XP, levelOf, regionOf, tierOf, ALL_TIERS, QUESTS, REGIONS, BADGES, CHAPTERS, monsterName, emptyDay, emptyTotals, needFor, type Day, type Totals, type Ctx } from './game';
 import { compare, hintOf, type SpeakResult } from './speak';
-import { pronLine, keyPhrase, sentenceHtml } from './sentence';
+import { keyPhrase, coachLine } from './sentence';
 import { mergedHistory, streaks, heatmap, bars, breakdown, amount, type Period, type History } from './report';
 import { heroImg, castImg, faceImg, faceUrl, monsterImg, sceneBg, preloadArt, npcImg } from './art';
 
@@ -232,7 +232,7 @@ function render() {
       ${tab('create', '✨', '주문 배우기', screen === 'create')}
       ${tab('review', '⚔️', '모험', screen === 'review', due)}
       ${tab('list', '📖', '도감', screen === 'list' || screen === 'detail')}
-      ${tab('report', '📊', '기록', screen === 'report')}
+      ${tab('report', '📜', '일지', screen === 'report')}
     </nav>`;
   }
   if (busy) html += `<div class="busy"><div class="panel">${esc(busy)}</div></div>`;
@@ -349,10 +349,9 @@ function createView() {
   if (r) {
     html += `<section class="panel result">
       <div class="ribbon">${create.saved ? '배운 주문' : '새 주문'}</div>
-      <p class="en">${tappable(r.en)}</p>
-      <p class="dc-pron">${pronLine(r.en)}</p>
+      <p class="en coach">${coachLine(r.en, keyPhrase({ en: r.en, note: r.note_ko, words: r.words }))}</p>
       <p class="hint">모르는 단어를 누르면 뜻이 나와요 · <u class="st">밑줄</u> 강세 · <i class="lk">‿</i> 이어 읽기</p>
-      ${rateButtons()}
+      <div class="dex-bar end">${rateCycle()}</div>
       <div class="btns">
         <button class="btn wood" data-act="c-play1">🔊 한 번</button>
         <button class="btn gold" data-act="c-play">${create.playing ? '⏹ 멈추기' : `🔁 ${repeat}번 듣기`}</button>
@@ -410,9 +409,9 @@ function reviewView() {
       <p class="hint center">떠올린 영어를 소리 내어 말하면 정확도로 공격해요</p>`;
   } else {
     const sug = speakSt.key === `r:${c.id}` && speakSt.result ? (speakSt.result.score >= 80 ? 'good' : speakSt.result.score >= 50 ? 'hard' : 'again') : '';
-    html += `<p class="en">${sentenceHtml(c.en, keyPhrase(c))}</p><p class="dc-pron">${pronLine(c.en)}</p>
+    html += `<p class="en coach">${coachLine(c.en, keyPhrase(c))}</p>
       ${speakSt.key === `r:${c.id}` && speakSt.result ? speakPanel(`r:${c.id}`) : ''}
-      ${rateButtons()}
+      <div class="dex-bar end">${rateCycle()}</div>
       <div class="btns">
         <button class="btn wood" data-act="r-play">${review.playing ? '⏹ 멈추기' : `🔁 ${REVIEW_AUTO}번 더`}</button>
         ${review.playing ? '' : `<button class="btn wood" data-act="r-play-full">🔁 ${repeat}번</button>`}
@@ -535,14 +534,16 @@ function dexCard(c: Card, detail = false) {
   const on = dplay.id === c.id && dplay.playing;
   return `<div class="dcard" style="--tc:${t.color}">
     <div class="dc-top"><span class="dex-tier">${t.icon} ${t.name}</span><small>다음 출현 ${when(c.due)}</small>${detail ? '' : `<button class="dc-open" data-detail="${c.id}">자세히 ›</button>`}</div>
-    <p class="dc-en" ${detail ? '' : `data-detail="${c.id}"`}>${sentenceHtml(c.en, keyPhrase(c), detail)}</p>
-    <p class="dc-pron">${pronLine(c.en)}</p>
+    <p class="dc-en" ${detail ? '' : `data-detail="${c.id}"`}>${coachLine(c.en, keyPhrase(c), detail)}</p>
     <p class="dc-ko">${esc(c.ko)}</p>
     <div class="dc-play"><button class="play ${on ? 'on' : ''}" data-dplay="${c.id}" aria-label="${on ? '멈추기' : '이어 듣기'}">${on ? '❚❚' : '▶'}</button>
       <div class="dc-bar"><i data-dbar="${c.id}" style="width:${Math.min(100, (heard / repeat) * 100)}%"></i></div><b data-dnum="${c.id}">${heard} / ${repeat}</b></div>
   </div>`;
 }
-const dexLegend = () => `<p class="dc-legend"><u class="st">밑줄</u> 강세 · <i class="lk">‿</i> 이어 읽기 · ▶를 누르면 ${repeat}번 이어서 들려줘요. 다시 누르면 멈추고, 또 누르면 이어서 들어요.</p>`;
+const dexLegend = () => `<p class="dc-legend"><mark class="key">핵심</mark> <u class="st">강세</u> <i class="lk">‿</i>이어 읽기 · ▶ ${repeat}번 듣기(다시 누르면 멈춤)</p>`;
+// 재생 속도: 버튼 하나로 차례대로 바꿈
+const RATES: [number, string][] = [[0.9, '느리게'], [1, '보통'], [1.15, '조금 빠르게'], [1.3, '빠르게']];
+const rateCycle = () => { const r = getRate(); const cur = RATES.find(([v]) => v === r) ?? RATES[2]; return `<button class="chip rate-btn" data-act="rate-next">🔊 ${cur[1]}</button>`; };
 
 async function toggleDexPlay(id: string) {
   const c = cards.find((x) => x.id === id);
@@ -573,8 +574,10 @@ function listView() {
   const shown = [...cards].filter((c) => !tierFilter || tierOf(c.stage).key === tierFilter).sort((a, b) => b.created_at - a.created_at);
   return `<main><section class="panel">
     <div class="ribbon">도감 ${cards.length}</div>
-    <div class="tiers"><button class="chip ${tierFilter ? '' : 'on'}" data-tier="">전체</button>${ALL_TIERS.map((t) => `<button class="chip ${tierFilter === t.key ? 'on' : ''}" data-tier="${t.key}">${t.icon} ${counts[t.key]}</button>`).join('')}</div>
-    ${rateButtons()}
+    <div class="dex-bar">
+      <div class="tiers-scroll"><button class="chip sm ${tierFilter ? '' : 'on'}" data-tier="">전체 ${cards.length}</button>${ALL_TIERS.filter((t) => counts[t.key] || tierFilter === t.key).map((t) => `<button class="chip sm ${tierFilter === t.key ? 'on' : ''}" data-tier="${t.key}">${t.icon}${counts[t.key]}</button>`).join('')}</div>
+      ${rateCycle()}
+    </div>
     ${dexLegend()}
     <div class="dex">${shown.map((c) => dexCard(c)).join('') || '<p class="hint center">이 등급의 주문이 아직 없어요</p>'}</div>
   </section></main>`;
@@ -588,7 +591,7 @@ function detailView() {
       <div class="ribbon">${t.icon} ${t.name} 주문</div>
       ${dexLegend()}
       ${dexCard(c, true)}
-      ${rateButtons()}
+      <div class="dex-bar end">${rateCycle()}</div>
       ${speakPanel(`d:${c.id}`)}
       <button class="btn wood" data-go="list">← 도감으로</button>
       ${c.alts.length ? `<div class="alts"><div class="sub">다른 표현</div>${c.alts.map((a) => `<p>${tappable(a)}</p>`).join('')}</div>` : ''}
@@ -905,6 +908,7 @@ app.addEventListener('click', async (e) => {
     case 'save': return save();
     case 'reveal': return reveal();
     case 'hint': review.hint = true; return render();
+    case 'rate-next': { const i = RATES.findIndex(([v]) => v === getRate()); setRate(RATES[(i + 1) % RATES.length][0]); return render(); }
     case 'mission': return goMission();
     case 'mission-claim': return claimMission();
     case 'story': return showStory(regionOf(level().lv).feature);

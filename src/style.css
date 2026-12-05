@@ -336,3 +336,22 @@ i.lk { font-style: normal; color: #3f8f6e; font-weight: 700; margin: 0 1px; }
 .dc-bar i { display: block; height: 100%; background: #8fdcc6; transition: width .3s; }
 .dc-play b { font-size: 15px; min-width: 54px; text-align: right; color: #2a1d33; }
 .dex { gap: 12px; }
+
+/* ── 도감 상단 한 줄 정리 */
+.dex-bar { display: flex; align-items: center; gap: 8px; }
+.dex-bar.end { justify-content: flex-end; }
+.tiers-scroll { flex: 1; display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding: 2px 0; }
+.tiers-scroll::-webkit-scrollbar { display: none; }
+.chip.sm { min-height: 32px; padding: 2px 10px; font-size: 14px; white-space: nowrap; flex: none; }
+.rate-btn { flex: none; min-height: 32px; padding: 2px 10px; font-size: 13px; white-space: nowrap; }
+.dc-legend { font-size: 12px; }
+.dc-legend mark.key { padding: 0 3px; }
+.en.coach { font-family: -apple-system, 'Nunito', 'Segoe UI', sans-serif; font-weight: 700; color: #2a1d33; line-height: 1.5; }
+.dc-en, .en.coach { line-height: 1.55; }
+.dc-en .wk, .en.coach .wk { color: #4a3a52; }
+mark.key u.st { border-bottom-color: #d9667f; }
+.hm-help { font-size: 12px; color: var(--ink-l); line-height: 1.5; }
+
+/* ── 하단 메뉴 아이콘 크기 통일 */
+.tabs .ti { font-size: 24px; height: 30px; width: 30px; display: flex; align-items: center; justify-content: center; line-height: 1; }
+.coach .w, .dc-en .w { border-bottom: 0; }

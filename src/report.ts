@@ -57,14 +57,14 @@ export function heatmap(h: History, year: number, today: string, selected: strin
       const future = k > today;
       const n = amount(h[k]);
       cells += inYear
-        ? `<button class="hm l${future ? 'f' : level(n)} ${k === today ? 'today' : ''} ${k === selected ? 'sel' : ''}" data-day="${k}" ${future ? 'disabled' : ''} aria-label="${k} ${n}개"></button>`
+        ? `<button class="hm l${future ? 'f' : level(n)} ${k === today ? 'today' : ''} ${k === selected ? 'sel' : ''}" data-day="${k}" ${future ? 'disabled' : ''} aria-label="${k} ${n}개" title="${Number(k.slice(5, 7))}월 ${Number(k.slice(8))}일 · ${n}개"></button>`
         : '<i class="hm out"></i>';
     }
     const m = new Date(Math.max(w, jan1) + KST).getUTCMonth();
     if (m !== lastMonth && Math.max(w, jan1) <= end) { months += `<span style="grid-column:${col + 1}">${m + 1}월</span>`; lastMonth = m; }
     cols += `<div class="hm-col">${cells}</div>`;
   }
-  return `<div class="hm-wrap"><div class="hm-days"><span></span><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
+  return `<p class="hm-help">칸 하나 = 하루 · 세로 한 줄 = 한 주(일~토) · 진할수록 많이 공부한 날 · 누르면 그날 기록</p><div class="hm-wrap"><div class="hm-days"><span></span><span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span></div>
     <div class="hm-scroll"><div class="hm-months" style="grid-template-columns:repeat(${col}, 16px)">${months}</div><div class="hm-grid">${cols}</div></div></div>`;
 }
 

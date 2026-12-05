@@ -51,3 +51,26 @@ export function sentenceHtml(en: string, key: string, tappable = true) {
   const i = en.indexOf(key);
   return `${tap(en.slice(0, i))}<mark class="key">${tap(key)}</mark>${tap(en.slice(i + key.length))}`;
 }
+
+/** 한 줄 문장: 단어 누르기 + 핵심 표현 형광펜 + 강세 밑줄 + 이어 읽기(‿) 를 한 번에 */
+export function coachLine(en: string, key: string, tappable = true) {
+  const ws = en.replace(/\s*([—–])\s*/g, '$1 ').split(/\s+/).filter(Boolean);
+  // 핵심 표현이 차지하는 단어 범위
+  const kw = key ? key.replace(/\s*([—–])\s*/g, '$1 ').split(/\s+/).filter(Boolean).map(core) : [];
+  let ks = -1;
+  if (kw.length) for (let i = 0; i + kw.length <= ws.length && ks < 0; i++) if (kw.every((k, j) => core(ws[i + j]) === k)) ks = i;
+  const inKey = (i: number) => ks >= 0 && i >= ks && i < ks + kw.length;
+  const tap = (w: string) => (tappable ? esc(w).replace(/[A-Za-z][A-Za-z'’-]*/g, (x) => `<span class="w" data-word="${x}">${x}</span>`) : esc(w));
+  let html = '';
+  ws.forEach((w, i) => {
+    if (inKey(i) && !inKey(i - 1)) html += '<mark class="key">';
+    html += stressed(w) ? `<u class="st">${tap(w)}</u>` : `<span class="wk">${tap(w)}</span>`;
+    const next = ws[i + 1];
+    const link = next !== undefined && endsConsonant(w) && startsVowel(next);
+    const closeKey = inKey(i) && !inKey(i + 1);
+    if (closeKey && !link) html += '</mark>';
+    if (next !== undefined) html += link ? '<i class="lk">‿</i>' : ' ';
+    if (closeKey && link) html += '</mark>';
+  });
+  return html;
+}
