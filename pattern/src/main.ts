@@ -64,7 +64,7 @@ let me: { name: string } | null = null;
 let runes = new Map<number, Rune>();
 let st: PState = { today: emptyToday(kstDay()), bossCleared: [], perDay: 1, listenRounds: 20, recentTasks: {}, bestCombo: 0, applied: 0, xp: 0, streak: 0, lastDay: null, notify: { on: false, hour: 21 } };
 
-type Screen = 'loading' | 'login' | 'home' | 'learn' | 'battle' | 'dex' | 'rune' | 'boss' | 'skip' | 'settings' | 'journal';
+type Screen = 'loading' | 'login' | 'home' | 'learn' | 'battle' | 'dex' | 'rune' | 'boss' | 'skip' | 'settings' | 'journal' | 'cards';
 let screen: Screen = 'loading';
 let busy = '';
 let modal = '';
@@ -842,7 +842,8 @@ function dexCards(days: number[]) {
       ${hideEn(`p${d}`, `<div class="en">${esc(p.p)}</div>`)}
       <div class="row" style="justify-content:flex-end"><button class="link" data-act="open" data-d="${d}">자세히 ›</button></div></div>`;
   }).join('');
-  return `<div class="row" style="justify-content:space-between;margin-top:4px"><span class="ttl" style="margin:0">새긴 룬 ${got.length} · 흐려질 순서</span>${enToggle()}</div>${rows}`;
+  return `<button class="btn mint" data-act="cards" data-days="${got.join(',')}">${ico('rune')}카드로 떠올리기 · ${got.length}장</button>
+    <div class="row" style="justify-content:space-between;margin-top:4px"><span class="ttl" style="margin:0">새긴 룬 ${got.length} · 흐려질 순서</span>${enToggle()}</div>${rows}`;
 }
 
 /** 나의 문장 목록 (도감 '내 문장' 탭, 룬 상세) */
@@ -857,12 +858,61 @@ const when2 = (t: number) => { const d = kstDay(t); return d === kstDay() ? '오
 
 // ───────── 룬 상세
 let runePractice: Run | null = null;
+/** 룬 상세 좌우 넘기기: 같은 지역 안에서 이전·다음 룬 */
+const runeSibling = (day: number, dir: -1 | 1) => { const ds = CHAPTERS[byDay(day).chapter - 1].days, i = ds.indexOf(day); return ds[i + dir] ?? 0; };
+function runeNav(day: number) {
+  const a = runeSibling(day, -1), b = runeSibling(day, 1);
+  return `<div class="runenav">${a ? `<button class="btn sm plain" data-act="open" data-d="${a}" data-dir="-1">‹ ${esc(dayLabel(a))}</button>` : '<span></span>'}<span class="small muted">옆으로 밀어서 넘기기</span>${b ? `<button class="btn sm plain" data-act="open" data-d="${b}" data-dir="1">${esc(dayLabel(b))} ›</button>` : '<span></span>'}</div>`;
+}
+let slideDir = 0; // 넘긴 방향 (그릴 때 미끄러지는 효과)
+
+// ───────── 플래시카드: 한글 보고 영어 떠올리기. 오른쪽 = 알아요, 왼쪽 = 헷갈려요(다음 전투에 바로 나옴)
+interface Deck { days: number[]; i: number; flipped: boolean; known: number[]; unsure: number[] }
+let deck: Deck | null = null;
+function startCards(days: number[]) {
+  if (!days.length) return;
+  deck = { days, i: 0, flipped: false, known: [], unsure: [] };
+  screen = 'cards'; render(); window.scrollTo(0, 0);
+}
+function swipeCard(ok: boolean) {
+  if (!deck || deck.i >= deck.days.length) return;
+  const d = deck.days[deck.i];
+  (ok ? deck.known : deck.unsure).push(d);
+  if (!ok) papi.soon([d]).then((list) => { list.forEach((r) => runes.set(r.day, r)); }).catch((e) => toast(errMsg(e)));
+  deck.i++; deck.flipped = false; slideDir = ok ? 1 : -1;
+  render();
+}
+function cardsView() {
+  const dk = deck!, rg = regionOf(curChapter());
+  const top = `<div class="topbar">${backBtn('tab', '도감으로', 'data-t="dex"')}<div class="chip"><span class="grow">카드로 떠올리기</span><span class="num">${Math.min(dk.i + 1, dk.days.length)} / ${dk.days.length}</span></div></div>`;
+  if (dk.i >= dk.days.length) {
+    const n = dk.unsure.length;
+    return layout(rg.bg, top, `<div class="card" style="text-align:center"><img class="pi" style="width:64px;height:64px;margin:0 auto" src="${art('pi-rune')}" alt=""><div class="ttl" style="justify-content:center">다 넘겼어요!</div>
+      <p style="margin:0">알아요 <b>${dk.known.length}</b> · 헷갈려요 <b>${n}</b></p>
+      <p class="small muted" style="margin:6px 0 0">${n ? '헷갈린 룬은 등급은 그대로 두고, 지금 바로 전투에 나오게 했어요. 전투에서 정식으로 채점돼요.' : '모두 떠올렸어요. 잊을 때쯤 전투에서 다시 만나요.'}</p></div>
+      ${n ? `<button class="btn pink" data-act="battle">${ico('sword')}헷갈린 룬 ${n}개 전투하기</button><button class="btn plain" data-act="cards" data-days="${dk.unsure.join(',')}">헷갈린 카드만 다시 넘기기</button>` : ''}
+      <button class="btn plain" data-act="tab" data-t="dex">${ico('book')}도감으로</button>`);
+  }
+  const d = dk.days[dk.i], p = byDay(d), r = runes.get(d), tr = r ? tierOf(r.stage) : null, e = p.ex[0];
+  const face = dk.flipped
+    ? `<div class="fc-en">${esc(p.p)}</div><div class="fc-ex"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="ko">${esc(e.ko)}</div></div>
+       <button class="iconbtn fc-play" data-act="fcplay" aria-label="듣기">${ico('play')}</button>`
+    : `<div class="fc-ko">${esc(p.m)}</div><div class="fc-hint">예: ${esc(e.ko)}</div><div class="fc-tap">${ico('eye')}눌러서 뒤집기</div>`;
+  return layout(rg.bg, top, `
+    <div class="fstage"><div class="fcard ${dk.flipped ? 'back' : ''} ${slideDir ? 'in' : ''}" data-act="flip">
+      <div class="row">${tr ? `<span class="tag" style="background:${tr.color}">${tr.name}</span>` : ''}<span class="small muted">${esc(dayLabel(d))}</span></div>
+      ${face}
+      <div class="fc-mark no">헷갈려요</div><div class="fc-mark yes">알아요</div>
+    </div></div>
+    <div class="fbtns"><button class="btn pink" data-act="fcno">‹ 헷갈려요</button><button class="btn mint" data-act="fcyes">알아요 ›</button></div>
+    <p class="small muted" style="text-align:center;margin:0">카드를 오른쪽으로 밀면 알아요, 왼쪽으로 밀면 헷갈려요</p>`);
+}
 function runeView() {
   const p = byDay(runeDay), r = runes.get(runeDay), rg = regionOf(p.chapter);
   const top = `<div class="topbar">${backBtn('tab', '도감으로', 'data-t="dex"')}<div class="chip"><span class="grow">${dayLabel(p.day)}</span>${r ? `<span class="tag" style="background:${tierOf(r.stage).color};font-size:12px">${tierOf(r.stage).name}</span>` : ''}</div></div>`;
   if (!r) return layout(rg.bg, top, p.extra
     ? `${howCard(p)}<button class="btn" data-act="learnextra" data-d="${p.day}">${ico('rune')}지금 각인하기</button>`
-    : `<div class="card">아직 새기지 않은 룬이에요. 순서가 되면 마을에서 각인할 수 있어요.</div>${howCard(p)}`, tabletHtml(p, rg.name));
+    : `<div class="card">아직 새기지 않은 룬이에요. 순서가 되면 마을에서 각인할 수 있어요.</div>${howCard(p)}${runeNav(p.day)}`, tabletHtml(p, rg.name));
   const wait = r.due <= now() ? '지금 잊음이가 노리는 중!' : `다음 전투: ${when(r.due)}`;
   listenCtx(`rune-${p.day}`);
   return layout(rg.bg, top, `<div class="card row"><span class="grow">${starsOf(r.stage)}</span><span class="small">${wait}</span></div>
@@ -870,7 +920,7 @@ function runeView() {
     <div class="row" style="justify-content:space-between;margin:2px 0 -4px"><span class="ttl" style="margin:0">예문 · 한글 보고 먼저 말해 보기</span>${enToggle()}</div>
     ${p.ex.map((_, i) => exampleCard(p, i, true)).join('')}
     ${mineOf(p.day).length ? `<div class="ttl" style="margin:6px 0 0">내 문장</div>${mineList(mine.filter((m) => m.day === p.day), false)}` : ''}
-    <div class="small muted" style="text-align:center">복습 ${r.reviews}번 · 잊은 횟수 ${r.lapses}번</div>`, tabletHtml(p, rg.name));
+    <div class="small muted" style="text-align:center">복습 ${r.reviews}번 · 잊은 횟수 ${r.lapses}번</div>${runeNav(p.day)}`, tabletHtml(p, rg.name));
 }
 function when(ms: number) {
   const m = Math.round((ms - now()) / 60000);
@@ -991,10 +1041,11 @@ function render() {
   else if (screen === 'skip') body = skipView();
   else if (screen === 'settings') body = settingsView();
   else if (screen === 'journal') body = journalView();
+  else if (screen === 'cards') body = deck ? cardsView() : dexView();
   const typedFocus = (document.activeElement as HTMLInputElement | null)?.id === 'ans';
   const typed = (document.getElementById('ans') as HTMLInputElement | null)?.value;
   const due = dueLeft();
-  const tab = screen === 'battle' || screen === 'boss' ? 'battle' : screen === 'rune' ? 'dex' : screen === 'skip' ? 'home' : screen;
+  const tab = screen === 'battle' || screen === 'boss' ? 'battle' : screen === 'rune' || screen === 'cards' ? 'dex' : screen === 'skip' ? 'home' : screen;
   const nav = screen === 'login' || screen === 'loading' ? '' : `<nav class="nav" aria-label="메뉴"><div class="in">
       <button class="${tab === 'home' || tab === 'settings' ? 'on' : ''}" data-act="tab" data-t="home">${ico('castle')}마을</button>
       <button class="${tab === 'learn' ? 'on' : ''}" data-act="tab" data-t="learn">${ico('rune')}배우기</button>
@@ -1009,6 +1060,9 @@ function render() {
     const t = hs.querySelector('.today') as HTMLElement | null;
     hs.scrollLeft = keepScroll ?? (t ? t.parentElement!.offsetLeft - hs.clientWidth + 60 : hs.scrollWidth);
   }
+  document.body.classList.toggle('swipe-x', screen === 'rune' || screen === 'cards'); // 가로 밀기는 앱이 받음 (세로 스크롤은 그대로)
+  if (slideDir && screen === 'rune') document.querySelector('.sheet')?.classList.add(slideDir > 0 ? 'slide-r' : 'slide-l');
+  slideDir = 0;
   const ans = document.getElementById('ans') as HTMLInputElement | null;
   if (ans && typed !== undefined) { ans.value = typed; if (typedFocus) ans.focus(); }
 }
@@ -1043,8 +1097,54 @@ function goQuest(id: string) {
 function leave() {
   stopListen(); cancelRecording();
   if (screen === 'battle') commitBattle();
-  learn = null; battle = null; boss = null; skip = null; runePractice = null;
+  learn = null; battle = null; boss = null; skip = null; runePractice = null; deck = null;
 }
+
+// ───────── 스와이프: 플래시카드(끌어서 판정)·룬 상세(좌우로 이전·다음 룬)
+let drag: { x: number; y: number; id: number; card: HTMLElement | null; dx: number; horiz: boolean | null } | null = null;
+let dragMoved = false;
+const SWIPE = 80; // 이만큼 밀면 넘김 (px)
+const noSwipe = (t: HTMLElement) => !!t.closest('.hm-scroll, .tabs, input, textarea, select, .nav, .modal');
+app.addEventListener('pointerdown', (e) => {
+  const t = e.target as HTMLElement;
+  if (e.button !== 0 || noSwipe(t) || (screen !== 'cards' && screen !== 'rune')) return;
+  dragMoved = false;
+  drag = { x: e.clientX, y: e.clientY, id: e.pointerId, card: screen === 'cards' ? t.closest('.fcard') : null, dx: 0, horiz: null };
+});
+app.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (drag.horiz === null && Math.hypot(dx, dy) > 10) drag.horiz = Math.abs(dx) > Math.abs(dy) * 1.3;
+  if (!drag.horiz) return;
+  drag.dx = dx; dragMoved = true;
+  if (drag.card) {
+    drag.card.style.transition = 'none';
+    drag.card.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`;
+    drag.card.classList.toggle('to-yes', dx > SWIPE / 2);
+    drag.card.classList.toggle('to-no', dx < -SWIPE / 2);
+  }
+});
+const endDrag = (e: PointerEvent) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { dx, card, horiz } = drag; drag = null;
+  if (!horiz) return;
+  setTimeout(() => { dragMoved = false; }, 50); // 끌고 난 뒤 생기는 클릭(뒤집기)은 무시
+  if (screen === 'cards' && card) {
+    if (Math.abs(dx) >= SWIPE) {
+      card.style.transition = 'transform .18s ease-in';
+      card.style.transform = `translateX(${dx > 0 ? 600 : -600}px) rotate(${dx > 0 ? 25 : -25}deg)`;
+      setTimeout(() => swipeCard(dx > 0), 170);
+    } else { card.style.transition = 'transform .2s'; card.style.transform = ''; card.classList.remove('to-yes', 'to-no'); }
+    return;
+  }
+  if (screen === 'rune' && Math.abs(dx) >= SWIPE) {
+    const dir = dx < 0 ? 1 : -1, next = runeSibling(runeDay, dir); // 왼쪽으로 밀면 다음 룬
+    if (!next) { toast(dir > 0 ? '이 지역의 마지막 룬이에요' : '이 지역의 첫 룬이에요', 1500); return; }
+    leave(); runeDay = next; slideDir = dir; screen = 'rune'; render();
+  }
+};
+app.addEventListener('pointerup', endDrag);
+app.addEventListener('pointercancel', (e) => { if (drag?.card) { drag.card.style.transform = ''; drag.card.classList.remove('to-yes', 'to-no'); } if (drag && e.pointerId === drag.id) drag = null; });
 
 // ───────── 버튼 처리
 app.addEventListener('pointerdown', () => unlockAudio(), { once: true });
@@ -1113,7 +1213,12 @@ app.addEventListener('click', async (e) => {
     case 'skipnext': skipNext(); break;
     case 'skipstop': if (skip) { skip.runs = skip.runs.slice(0, skip.i); skip.i = Math.max(0, skip.runs.length - 1); skipNext(); } break;
     case 'dexch': dexChapter = Number(el.dataset.c); dexMine = false; render(); break;
-    case 'open': leave(); runeDay = Number(el.dataset.d); screen = 'rune'; render(); window.scrollTo(0, 0); break;
+    case 'open': leave(); runeDay = Number(el.dataset.d); slideDir = Number(el.dataset.dir ?? 0); screen = 'rune'; render(); if (!slideDir) window.scrollTo(0, 0); break;
+    case 'cards': leave(); startCards((el.dataset.days ?? '').split(',').map(Number).filter((d) => runes.has(d))); break;
+    case 'flip': if (deck && !dragMoved) { deck.flipped = !deck.flipped; slideDir = 0; render(); } break;
+    case 'fcyes': swipeCard(true); break;
+    case 'fcno': swipeCard(false); break;
+    case 'fcplay': if (deck) say(byDay(deck.days[deck.i]).ex[0].en); break;
     case 'practice': {
       const p = byDay(runeDay), i = Math.floor(rnd() * 3);
       runePractice = newRun({ kind: 'speak', day: p.day, ex: i, en: p.ex[i].en, ko: p.ex[i].ko });

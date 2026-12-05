@@ -265,6 +265,17 @@ async function route(req: Request): Promise<Response> {
     if (error) throw new HttpError(500, error.message);
     return json({ rune: toP(data) });
   }
+  // 도감 카드에서 '헷갈려요' 표시한 룬: 등급은 그대로, 복습 시각만 지금으로 당김 (다음 전투에서 정식 채점)
+  if (m === 'POST' && path === '/soon') {
+    const b = await body();
+    const days = (Array.isArray(b.days) ? b.days : []).slice(0, 200).map(validDay);
+    if (!days.length) return json({ runes: [] });
+    const nowIso = new Date().toISOString();
+    const { data, error } = await db.from('pattern_progress').update({ due: nowIso, updated_at: nowIso })
+      .eq('user_id', user.id).in('day', days).gt('due', nowIso).select(P_COLS);
+    if (error) throw new HttpError(500, error.message);
+    return json({ runes: (data ?? []).map(toP) });
+  }
   // 앱 상태(오늘 퀘스트·보스·설정)는 통째로 저장
   if (m === 'PUT' && path === '/state') {
     const data = (await body()).data;

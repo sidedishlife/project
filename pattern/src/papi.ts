@@ -34,6 +34,7 @@ export const papi = {
   learn: (day: number) => req<{ rune: Rune }>('POST', '/learn', { day }).then((r) => r.rune),
   skip: (days: number[]) => req<{ runes: Rune[] }>('POST', '/skip', { days }).then((r) => r.runes),
   review: (day: number, grade: string) => req<{ rune: Rune }>('POST', '/review', { day, grade }).then((r) => r.rune),
+  soon: (days: number[]) => req<{ runes: Rune[] }>('POST', '/soon', { days }).then((r) => r.runes),
   saveState: (data: unknown) => req<{ ok: true }>('PUT', '/state', { data }),
   task: (p: { pattern: string; meaning: string; tip: string; examples: string[]; avoid: string[]; scene?: 'work' | 'life' }) => req<Task>('POST', '/task', p, 40_000),
   pushKey: () => req<{ key: string }>('GET', '/push/key').then((r) => r.key),
