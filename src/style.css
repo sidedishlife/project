@@ -355,3 +355,14 @@ mark.key u.st { border-bottom-color: #d9667f; }
 /* ── 하단 메뉴 아이콘 크기 통일 */
 .tabs .ti { font-size: 24px; height: 30px; width: 30px; display: flex; align-items: center; justify-content: center; line-height: 1; }
 .coach .w, .dc-en .w { border-bottom: 0; }
+
+/* ── 도감: 영어 가리기 · 글씨 크기 */
+.dc-en { font-size: 19px; cursor: pointer; }
+.en.coach { font-size: 19px; }
+.dc-ko { font-size: 17px; color: #2a1d33; }
+.dc-cover { width: 100%; min-height: 44px; border: 0; border-radius: 6px; background: repeating-linear-gradient(135deg, #9a958d 0 10px, #918c84 10px 20px); color: transparent; position: relative; padding: 0; }
+.dc-cover span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #f3efe6; font-size: 13px; opacity: .85; }
+.dc-cover:active { filter: brightness(1.1); }
+.dex-bar .rate-btn + .rate-btn { margin-left: -2px; }
+.dex-tools { display: flex; align-items: center; gap: 6px; }
+.dex-tools .dc-legend { flex: 1; white-space: nowrap; overflow: hidden; }

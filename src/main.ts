@@ -528,19 +528,23 @@ function reportView() {
 
 // 도감 카드: 핵심 표현 강조 · 발음 줄(강세 밑줄, 이어 읽기 ‿) · 뜻 · ▶ 반복 듣기
 const dplay = { id: '', heard: 0, playing: false };
+const shownEn = new Set<string>(); // 영어를 열어 본 카드 (도감 목록)
+let showAllEn = false;
 function dexCard(c: Card, detail = false) {
   const t = tierOf(c.stage);
   const heard = dplay.id === c.id ? dplay.heard : 0;
   const on = dplay.id === c.id && dplay.playing;
   return `<div class="dcard" style="--tc:${t.color}">
     <div class="dc-top"><span class="dex-tier">${t.icon} ${t.name}</span><small>다음 출현 ${when(c.due)}</small>${detail ? '' : `<button class="dc-open" data-detail="${c.id}">자세히 ›</button>`}</div>
-    <p class="dc-en" ${detail ? '' : `data-detail="${c.id}"`}>${coachLine(c.en, keyPhrase(c), detail)}</p>
+    ${detail || showAllEn || shownEn.has(c.id)
+      ? `<p class="dc-en" ${detail ? '' : `data-hide-en="${c.id}"`}>${coachLine(c.en, keyPhrase(c), detail)}</p>`
+      : `<button class="dc-cover" data-show-en="${c.id}" aria-label="영어 보기"><span>눌러서 영어 보기</span></button>`}
     <p class="dc-ko">${esc(c.ko)}</p>
     <div class="dc-play"><button class="play ${on ? 'on' : ''}" data-dplay="${c.id}" aria-label="${on ? '멈추기' : '이어 듣기'}">${on ? '❚❚' : '▶'}</button>
       <div class="dc-bar"><i data-dbar="${c.id}" style="width:${Math.min(100, (heard / repeat) * 100)}%"></i></div><b data-dnum="${c.id}">${heard} / ${repeat}</b></div>
   </div>`;
 }
-const dexLegend = () => `<p class="dc-legend"><mark class="key">핵심</mark> <u class="st">강세</u> <i class="lk">‿</i>이어 읽기 · ▶ ${repeat}번 듣기(다시 누르면 멈춤)</p>`;
+const dexLegend = () => `<p class="dc-legend"><mark class="key">핵심</mark> <u class="st">강세</u> <i class="lk">‿</i>이어 읽기</p>`;
 // 재생 속도: 버튼 하나로 차례대로 바꿈
 const RATES: [number, string][] = [[0.9, '느리게'], [1, '보통'], [1.15, '조금 빠르게'], [1.3, '빠르게']];
 const rateCycle = () => { const r = getRate(); const cur = RATES.find(([v]) => v === r) ?? RATES[2]; return `<button class="chip rate-btn" data-act="rate-next">🔊 ${cur[1]}</button>`; };
@@ -576,9 +580,8 @@ function listView() {
     <div class="ribbon">도감 ${cards.length}</div>
     <div class="dex-bar">
       <div class="tiers-scroll"><button class="chip sm ${tierFilter ? '' : 'on'}" data-tier="">전체 ${cards.length}</button>${ALL_TIERS.filter((t) => counts[t.key] || tierFilter === t.key).map((t) => `<button class="chip sm ${tierFilter === t.key ? 'on' : ''}" data-tier="${t.key}">${t.icon}${counts[t.key]}</button>`).join('')}</div>
-      ${rateCycle()}
     </div>
-    ${dexLegend()}
+    <div class="dex-tools">${dexLegend()}<button class="chip rate-btn" data-act="toggle-en">${showAllEn ? '🙈 가리기' : '👁 모두 보기'}</button>${rateCycle()}</div>
     <div class="dex">${shown.map((c) => dexCard(c)).join('') || '<p class="hint center">이 등급의 주문이 아직 없어요</p>'}</div>
   </section></main>`;
 }
@@ -850,7 +853,7 @@ app.addEventListener('input', (e) => {
 });
 
 app.addEventListener('click', async (e) => {
-  const el = (e.target as HTMLElement).closest('button, .w, [data-quest], [data-act], [data-region], [data-detail]') as HTMLElement | null;
+  const el = (e.target as HTMLElement).closest('button, .w, [data-quest], [data-act], [data-region], [data-detail], [data-hide-en]') as HTMLElement | null;
   if (!el) return;
   const d = el.dataset;
   if (d.go) return go(d.go as Screen);
@@ -866,6 +869,8 @@ app.addEventListener('click', async (e) => {
   }
   if (d.speak) return toggleSpeak(d.speak);
   if (d.dplay) return toggleDexPlay(d.dplay);
+  if (d.showEn) { shownEn.add(d.showEn); return render(); }
+  if (d.hideEn) { shownEn.delete(d.hideEn); return render(); }
   if (d.tier !== undefined) { tierFilter = d.tier; return render(); }
   if (d.word) {
     const sentence = el.closest('p')?.textContent ?? '';
@@ -908,6 +913,7 @@ app.addEventListener('click', async (e) => {
     case 'save': return save();
     case 'reveal': return reveal();
     case 'hint': review.hint = true; return render();
+    case 'toggle-en': showAllEn = !showAllEn; if (!showAllEn) shownEn.clear(); return render();
     case 'rate-next': { const i = RATES.findIndex(([v]) => v === getRate()); setRate(RATES[(i + 1) % RATES.length][0]); return render(); }
     case 'mission': return goMission();
     case 'mission-claim': return claimMission();
