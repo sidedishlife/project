@@ -403,7 +403,7 @@ function reviewView() {
     html += `${review.hint ? `<p class="hint-line">💡 ${esc(hintOf(c.en))}</p>` : ''}
       ${speakPanel(`r:${c.id}`, '🎙️ 말해서 공격하기')}
       <div class="btns">
-        ${review.hint ? '' : `<button class="btn wood" data-act="hint">💡 힌트 <small>(경험치 절반)</small></button>`}
+        ${review.hint ? '' : `<button class="btn wood stack" data-act="hint">💡 힌트<small>(경험치 절반)</small></button>`}
         <button class="btn wood" data-act="reveal">🔮 정답 보기</button>
       </div>
       <p class="hint center">떠올린 영어를 소리 내어 말하면 정확도로 공격해요</p>`;
