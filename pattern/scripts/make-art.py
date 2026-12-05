@@ -47,7 +47,7 @@ def cutout(im: Image.Image) -> Image.Image:
 
 def main(src: Path):
     OUT.mkdir(parents=True, exist_ok=True)
-    for f in sorted(src.glob('pe-*.jpg')):
+    for f in sorted(src.glob('p[ei]-*.jpg')):
         name = f.stem
         if name.endswith('-test1'):
             continue
@@ -58,7 +58,7 @@ def main(src: Path):
             im.save(OUT / f'{name}.webp', 'WEBP', quality=78, method=6)
         else:
             cut = cutout(im)
-            size = 360 if name.startswith('pe-face-') else 640
+            size = 160 if name.startswith('pi-') else 360 if name.startswith('pe-face-') else 640  # pi-: 작은 아이콘
             cut.thumbnail((size, size), Image.LANCZOS)
             cut.save(OUT / f'{name}.webp', 'WEBP', quality=86, method=6)
         print(name, (OUT / f'{name}.webp').stat().st_size // 1024, 'KB')

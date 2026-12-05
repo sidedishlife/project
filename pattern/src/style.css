@@ -281,3 +281,51 @@ b.pt { background: var(--gold-l); border-radius: 4px; padding: 0 3px; font-weigh
 .card.story p.ok { color: var(--muted); }
 .learnseg { margin-top: 10px; position: relative; z-index: 2; }
 .learnseg .pill { font-size: 12px; padding: 0 7px; margin-left: 2px; }
+
+/* ── 영어 가리기 (도감·룬 상세·내 문장): 한글을 먼저 크게, 영어는 눌러서 확인 */
+.ko-big { font-family: var(--body); font-weight: 700; font-size: 17px; line-height: 1.45; color: var(--ink); margin: 4px 0 6px; }
+.en-hidden { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; border: 2px dashed var(--off); border-radius: 12px; background: var(--card2); color: var(--muted); font-family: var(--label); font-weight: 700; font-size: 14px; }
+.en-hidden .ico { width: 18px; height: 18px; stroke-width: 2.2; }
+.en-shown { cursor: pointer; border-radius: 12px; background: var(--now); padding: 6px 10px; }
+.toggle-en { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; padding: 4px 10px; cursor: pointer; }
+.toggle-en .ico { width: 16px; height: 16px; }
+.card.dexc { display: flex; flex-direction: column; gap: 4px; }
+.card.dexc .tag { font-size: 12px; }
+
+/* ── 모험 일지 */
+.nav .in { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.pi { width: 28px; height: 28px; object-fit: contain; display: inline-block; vertical-align: middle; }
+.jcard .ttl { display: flex; align-items: center; gap: 6px; }
+.jtop { justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.seg.sm button { font-size: 13px; padding: 4px 10px; min-height: 32px; }
+.hm-legend { display: flex; align-items: center; gap: 3px; font-size: 11px; color: var(--muted); }
+.hm-legend .hm { width: 11px; height: 11px; }
+.hm-wrap { display: flex; gap: 4px; background: var(--card2); border-radius: 12px; padding: 8px 6px 6px; }
+.hm-days { display: grid; grid-template-rows: 16px repeat(7, 14px); gap: 2px; font-size: 10px; color: var(--muted); }
+.hm-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.hm-months { display: grid; gap: 0; height: 16px; font-size: 10px; color: var(--muted); white-space: nowrap; }
+.hm-grid { display: flex; gap: 2px; }
+.hm-col { display: grid; grid-template-rows: repeat(7, 14px); gap: 2px; width: 14px; }
+.hm { width: 14px; height: 14px; border-radius: 3px; border: 0; padding: 0; display: block; }
+.hm.out { background: transparent; }
+.hm.l0 { background: #ddd0b4; } .hm.l1 { background: var(--mint-l); } .hm.l2 { background: var(--mint); } .hm.l3 { background: #34a88e; } .hm.l4 { background: var(--mint-d); }
+.hm.lf { background: #e8dcc2; opacity: .5; }
+.hm.today { outline: 2px solid var(--gold); }
+.hm.sel { outline: 2px solid var(--ink); transform: scale(1.25); }
+.day-info { background: var(--card2); border-radius: 10px; padding: 6px 10px; min-height: 32px; margin: 8px 0; }
+.stat3, .stat4 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat4 { grid-template-columns: repeat(4, 1fr); }
+.stat3 > div, .stat4 > div { display: flex; flex-direction: column; align-items: center; gap: 2px; background: var(--card2); border-radius: 12px; padding: 8px 4px; }
+.stat3 .pi, .stat4 .pi { width: 40px; height: 40px; }
+.stat3 b, .stat4 b { font-family: var(--en); font-weight: 900; font-size: 18px; line-height: 1.1; }
+.stat3 span, .stat4 span { font-family: var(--label); font-weight: 700; font-size: 12px; color: var(--muted); }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 160px; padding: 10px 2px 0; }
+.bars.month { gap: 2px; }
+.jbar { flex: 1; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-width: 0; }
+.jbar i { width: 100%; border-radius: 6px 6px 2px 2px; background: var(--mint); border: 2px solid var(--ink); border-bottom-width: 0; }
+.jbar.on i { background: var(--gold); }
+.jbar i.zero { background: var(--card2); border-color: #cbbd9f; }
+.jbar small { font-family: var(--en); font-weight: 800; font-size: 12px; color: var(--ink2); margin-bottom: 2px; }
+.jbar span { font-size: 12px; color: var(--muted); margin-top: 4px; height: 16px; white-space: nowrap; }
+.jbar.on span { color: var(--ink); font-weight: 700; }
+.bars.month .jbar small { font-size: 9px; }

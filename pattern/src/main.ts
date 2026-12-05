@@ -8,6 +8,7 @@ import { compare, hintOf, type SpeakResult } from '../../src/speak';
 import { levelOf } from '../../src/game';
 import { CHAPTERS, byDay, chapterOf, regionOf, markPattern, REGIONS, TOTAL, isExtra, EXTRA_CHAPTER, EXTRA_DAYS, dayLabel, hasDay, hasPattern, setMine, mineOf, type Mine } from './content';
 import { soundHtml } from './sound';
+import { recordDay, mergedHistory, streaks, heatmap, bars, breakdown, amount, type History, type Period } from './journal';
 import {
   tierOf, ALL_TIERS, monsterOf, monsterName, reviewQuestion, bossQuiz, makeOrder, orderCorrect, speakGrade, applyGrade,
   battleQueue, dueRunes, learnLock, bossReady, chapterStart, currentChapter, nextDay, extraWaiting, QUESTS, XP, emptyToday, QUESTION_LABEL, BOSS_PASS,
@@ -44,6 +45,8 @@ const ICONS: Record<string, string> = {
   bulb: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z',
   crown: 'M3 8l4 4 5-7 5 7 4-4-2 11H5z',
   turtle: 'M3 15c0-4 4-7 8-7s8 3 8 7zM19 13h2M6 15l-1 3M16 15l1 3',
+  journal: 'M4 5h16v16H4zM4 9h16M8 3v4M16 3v4M8 13h2M14 13h2M8 17h2M14 17h2',
+  eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
 };
 const ico = (n: string) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n]}"/></svg>`;
 const gem = (color: string) => `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M18 8h24l12 14-24 32L6 22z" fill="${color}" stroke="#3a2540" stroke-width="4" stroke-linejoin="round"/><path d="M6 22h48M18 8l12 46 12-46" fill="none" stroke="#3a2540" stroke-width="2.5" opacity=".5"/><path d="M14 20l6-8" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>`;
@@ -55,12 +58,13 @@ interface PState {
   // 2탄 전용 레벨·연속일 (1탄 기록과 따로)
   xp: number; streak: number; lastDay: string | null;
   notify: { on: boolean; hour: number }; // 복습 알림 (한국 시각, 매시 정각)
+  history?: History; // 모험 일지 (날짜별 새 룬·복습·말하기)
 }
 let me: { name: string } | null = null;
 let runes = new Map<number, Rune>();
 let st: PState = { today: emptyToday(kstDay()), bossCleared: [], perDay: 1, listenRounds: 20, recentTasks: {}, bestCombo: 0, applied: 0, xp: 0, streak: 0, lastDay: null, notify: { on: false, hour: 21 } };
 
-type Screen = 'loading' | 'login' | 'home' | 'learn' | 'battle' | 'dex' | 'rune' | 'boss' | 'skip' | 'settings';
+type Screen = 'loading' | 'login' | 'home' | 'learn' | 'battle' | 'dex' | 'rune' | 'boss' | 'skip' | 'settings' | 'journal';
 let screen: Screen = 'loading';
 let busy = '';
 let modal = '';
@@ -71,6 +75,17 @@ const coreCount = () => [...runes.keys()].filter((d) => !isExtra(d)).length; // 
 let mine: Mine[] = []; // 나의 문장 (최신이 앞)
 const setMineList = (list: Mine[]) => { mine = list; setMine(list); };
 let runeDay = 0;
+// 영어 가리기: 한글을 보고 먼저 떠올린 뒤 눌러서 확인 (1탄 도감 방식)
+const shownEn = new Set<string>();
+let showAllEn = (() => { try { return localStorage.getItem('pe-show-en') === '1'; } catch { return false; } })();
+const isShown = (k: string) => showAllEn || shownEn.has(k);
+/** 가려진 영어: 누르면 보임, 보인 영어를 다시 누르면 가림 */
+const hideEn = (k: string, html: string) => isShown(k)
+  ? `<div class="en-shown" data-act="hideen" data-k="${k}">${html}</div>`
+  : `<button class="en-hidden" data-act="showen" data-k="${k}">${ico('eye')}눌러서 영어 보기</button>`;
+const enToggle = () => `<button class="chip toggle-en" data-act="allen">${ico('eye')}${showAllEn ? '영어 가리기' : '영어 모두 보기'}</button>`;
+// 일지 화면
+let jYear = 0, jDay = '', jPeriod: Period = 'week';
 
 const today = (): Today => (st.today.date === kstDay() ? st.today : (st.today = emptyToday(kstDay())));
 const level = () => levelOf(st.xp);
@@ -94,6 +109,8 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 let saveTimer = 0;
 function saveState() {
   clearTimeout(saveTimer);
+  const d = today();
+  st.history = recordDay(st.history, d.date, { c: d.learned + (d.extra ?? 0), r: d.reviewed, s: d.spoken });
   saveTimer = window.setTimeout(() => { papi.saveState(st).catch(() => {}); }, 600);
 }
 /** 경험치 주기 (2탄 전용 레벨). 하루 첫 공부면 연속 공부 보너스 */
@@ -394,10 +411,14 @@ const howCard = (p: ReturnType<typeof byDay>) => `<div class="card how">
     ${p.extra && p.source ? `<div class="small muted">출처: ${esc(p.source)}</div>` : ''}
   </div>`;
 /** 예문 카드: ▶ 그 문장만 N번 듣기 (다시 누르면 멈춤, 또 누르면 이어서) */
-const exampleCard = (p: ReturnType<typeof byDay>, i: number) => {
+const exampleCard = (p: ReturnType<typeof byDay>, i: number, hide = false) => {
   const e = p.ex[i], playing = listen.cur === i, n = Math.min(listen.heard[i] ?? 0, rounds());
+  const ko = `${esc(e.ko)}${e.scene === 'AI' ? ' <span class="tag" title="원문 예문이 모자라 보충한 예문">보충</span>' : ''}`;
+  const en = `<div class="en">${markPattern(e.en, p.p, esc)}</div><div class="snd">${soundHtml(e.en, esc)}</div>`;
+  // 도감(룬 상세)에서는 한글을 먼저 크게 보여 주고 영어는 가려 둠
+  const body = hide ? `<div class="ko-big">${ko}</div>${hideEn(`e${p.day}-${i}`, en)}` : `${en}<div class="ko">${ko}</div>`;
   return `<div class="card spell ${playing ? 'now' : ''}">
-    <div class="srow"><div class="grow"><div class="en">${markPattern(e.en, p.p, esc)}</div><div class="snd">${soundHtml(e.en, esc)}</div><div class="ko">${esc(e.ko)}${e.scene === 'AI' ? ' <span class="tag" title="원문 예문이 모자라 보충한 예문">보충</span>' : ''}</div></div></div>
+    <div class="srow"><div class="grow">${body}</div></div>
     <div class="sctl">
       <button class="play ${playing ? 'on' : ''}" data-act="sentence" data-i="${i}" aria-label="${playing ? '멈춤' : `이 문장 ${rounds()}번 듣기`}">${playing ? '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>' : ico('play')}</button>
       <div class="lc grow"><div class="bar mint"><i style="width:${Math.round((n / rounds()) * 100)}%"></i></div><span>${n === rounds() ? '✓ ' : ''}${n} / ${rounds()}</span></div>
@@ -804,15 +825,32 @@ function dexView() {
       <div class="slots">${slots}</div>
       ${st.bossCleared.includes(ch) ? `<div class="small" style="margin-top:10px">${ico('crown')} 보스 처치 · 칭호 ${esc(rg.title)}</div>` : ''}
       ${ch === EXTRA_CHAPTER ? '<div class="small muted" style="margin-top:10px">드라이브의 ‘오늘의 패턴’에서 매주 일요일 저녁에 새 룬이 추가돼요. 보스는 없어요.</div>' : ''}</div>
-    <div class="card"><div class="legend">${counts.map(({ tr, n }) => `<span><i style="--c:${tr.color}"></i>${tr.name} ${n}</span>`).join('')}<span><b style="color:var(--red)">!</b> 흐려진 룬</span></div></div>`);
+    <div class="card"><div class="legend">${counts.map(({ tr, n }) => `<span><i style="--c:${tr.color}"></i>${tr.name} ${n}</span>`).join('')}<span><b style="color:var(--red)">!</b> 흐려진 룬</span></div></div>
+    ${dexCards(c.days)}`);
+}
+/** 도감 카드: 한글 뜻을 크게, 영어 패턴은 가려 두고 눌러서 확인 */
+function dexCards(days: number[]) {
+  const t = now();
+  const got = days.filter((d) => runes.has(d)).sort((a, b) => runes.get(a)!.due - runes.get(b)!.due);
+  if (!got.length) return '';
+  const rows = got.map((d) => {
+    const p = byDay(d), r = runes.get(d)!, tr = tierOf(r.stage);
+    const next = r.due <= t ? '<b style="color:var(--red)">지금 흐려짐!</b>' : `다음 출현 ${when(r.due)}`;
+    return `<div class="card dexc">
+      <div class="row"><span class="tag" style="background:${tr.color}">${tr.name}</span><span class="small muted">${esc(dayLabel(d))}</span><span class="grow"></span><span class="small">${next}</span></div>
+      <div class="ko-big">${esc(p.m)}</div>
+      ${hideEn(`p${d}`, `<div class="en">${esc(p.p)}</div>`)}
+      <div class="row" style="justify-content:flex-end"><button class="link" data-act="open" data-d="${d}">자세히 ›</button></div></div>`;
+  }).join('');
+  return `<div class="row" style="justify-content:space-between;margin-top:4px"><span class="ttl" style="margin:0">새긴 룬 ${got.length} · 흐려질 순서</span>${enToggle()}</div>${rows}`;
 }
 
 /** 나의 문장 목록 (도감 '내 문장' 탭, 룬 상세) */
 function mineList(list: Mine[], intro: boolean) {
   const rows = list.map((m) => `<div class="card mine"><button class="play" data-act="saymine" data-id="${m.id}" aria-label="듣기">${ico('play')}</button>
-    <div class="grow"><div class="en">${markPattern(m.en, byDay(m.day).p, esc)}</div><div class="ko">${esc(m.ko)}${m.ko ? ' · ' : ''}<button class="link inline" data-act="open" data-d="${m.day}">${dayLabel(m.day)}</button> · ${m.scene === 'work' ? '직장' : '생활'} · ${when2(m.created_at)}</div></div>
+    <div class="grow">${m.ko ? `<div class="ko-big">${esc(m.ko)}</div>` : ''}${hideEn(`m${m.id}`, `<div class="en">${markPattern(m.en, byDay(m.day).p, esc)}</div>`)}<div class="small muted"><button class="link inline" data-act="open" data-d="${m.day}">${dayLabel(m.day)}</button> · ${m.scene === 'work' ? '직장' : '생활'} · ${when2(m.created_at)}</div></div>
     <button class="iconbtn x" data-act="delmine" data-id="${m.id}" aria-label="지우기">×</button></div>`).join('');
-  return `${intro ? `<div class="card lav small">바꿔 말하기로 만든 <b>내 문장</b>이 모여요. 복습 전투에서 두 번에 한 번은 교재 예문 대신 내 문장이 나와요.</div>` : ''}
+  return `${intro ? `<div class="card lav small">바꿔 말하기로 만든 <b>내 문장</b>이 모여요. 복습 전투에서 두 번에 한 번은 교재 예문 대신 내 문장이 나와요.</div>${list.length ? `<div class="row" style="justify-content:flex-end">${enToggle()}</div>` : ''}` : ''}
     ${rows || '<div class="card small muted">아직 없어요. 새 룬을 각인할 때 \'바꿔 말하기\'를 하면 여기에 쌓여요.</div>'}`;
 }
 const when2 = (t: number) => { const d = kstDay(t); return d === kstDay() ? '오늘' : d === kstDay(now() - 86400_000) ? '어제' : `${Number(d.slice(5, 7))}/${Number(d.slice(8))}`; };
@@ -829,7 +867,8 @@ function runeView() {
   listenCtx(`rune-${p.day}`);
   return layout(rg.bg, top, `<div class="card row"><span class="grow">${starsOf(r.stage)}</span><span class="small">${wait}</span></div>
     ${howCard(p)}
-    ${p.ex.map((_, i) => exampleCard(p, i)).join('')}
+    <div class="row" style="justify-content:space-between;margin:2px 0 -4px"><span class="ttl" style="margin:0">예문 · 한글 보고 먼저 말해 보기</span>${enToggle()}</div>
+    ${p.ex.map((_, i) => exampleCard(p, i, true)).join('')}
     ${mineOf(p.day).length ? `<div class="ttl" style="margin:6px 0 0">내 문장</div>${mineList(mine.filter((m) => m.day === p.day), false)}` : ''}
     <div class="small muted" style="text-align:center">복습 ${r.reviews}번 · 잊은 횟수 ${r.lapses}번</div>`, tabletHtml(p, rg.name));
 }
@@ -838,6 +877,50 @@ function when(ms: number) {
   if (m < 60) return `${Math.max(1, m)}분 뒤`;
   const h = Math.round(m / 60);
   return h < 24 ? `${h}시간 뒤` : `${Math.round(h / 24)}일 뒤`;
+}
+
+// ───────── 모험 일지 (1탄 일지와 같은 방식: 잔디 + 연속 + 기간별 학습량)
+const pi = (n: string) => `<img class="pi" src="${art(`pi-${n}`)}" alt="">`;
+function journalView() {
+  const td = kstDay();
+  const h = mergedHistory(st.history, [...runes.values()].map((r) => r.learned_at), mine.map((m) => m.created_at));
+  const s = streaks(h, td);
+  const year = jYear || Number(td.slice(0, 4));
+  const years = [...new Set([...Object.keys(h).map((k) => Number(k.slice(0, 4))), Number(td.slice(0, 4))])].sort();
+  const b = bars(h, jPeriod, td), sum = breakdown(h, jPeriod, td);
+  const sel = jDay ? h[jDay] : undefined;
+  const P: [Period, string][] = [['week', '주'], ['month', '월'], ['year', '년'], ['all', '전체']];
+  const rg = regionOf(curChapter());
+  const top = `<div class="topbar"><div class="chip"><span class="grow">모험 일지</span><span class="num">${s.active}일</span></div></div>`;
+  const info = jDay
+    ? `<b>${Number(jDay.slice(5, 7))}월 ${Number(jDay.slice(8))}일</b> · ${sel && amount(sel) + sel.s ? `새 룬 ${sel.c} · 복습 ${sel.r} · 내 문장 ${sel.m} · 말하기 ${sel.s}` : '이날은 쉬었어요'}`
+    : '칸을 누르면 그날 기록을 볼 수 있어요';
+  return layout(rg.bg, top, `
+    <div class="card jcard">
+      <div class="ttl">${pi('calendar')}공부한 날</div>
+      <div class="row jtop"><div class="seg sm">${years.map((y) => `<button class="${y === year ? 'on' : ''}" data-act="jyear" data-y="${y}">${y}</button>`).join('')}</div>
+        <div class="legend hm-legend">적음<i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i>많음</div></div>
+      ${heatmap(h, year, td, jDay)}
+      <p class="day-info small">${info}</p>
+      <div class="stat3">
+        <div>${pi('flame')}<b>${s.cur}일</b><span>지금 연속</span></div>
+        <div>${pi('medal')}<b>${s.best}일</b><span>최장 연속</span></div>
+        <div>${pi('journal')}<b>${s.active}일</b><span>공부한 날</span></div>
+      </div>
+    </div>
+    <div class="card jcard">
+      <div class="ttl">${pi('quill')}학습량</div>
+      <div class="seg">${P.map(([k, l]) => `<button class="${k === jPeriod ? 'on' : ''}" data-act="jperiod" data-p="${k}">${l}</button>`).join('')}</div>
+      ${b.html}
+      <p class="small" style="margin:8px 0 10px;text-align:center">${b.summary}</p>
+      <div class="stat4">
+        <div>${pi('rune')}<b>${sum.c}</b><span>새 룬</span></div>
+        <div>${pi('sword')}<b>${sum.r}</b><span>복습</span></div>
+        <div>${pi('quill')}<b>${sum.m}</b><span>내 문장</span></div>
+        <div>${pi('mic')}<b>${sum.s}</b><span>말하기</span></div>
+      </div>
+      <p class="small muted" style="margin:10px 0 0">학습량 = 새 룬 + 복습 + 내 문장. 말하기 성공은 복습 안에 들어 있어 따로 더하지 않아요.</p>
+    </div>`);
 }
 
 // ───────── 설정·로그인
@@ -907,6 +990,7 @@ function render() {
   else if (screen === 'boss') body = bossView();
   else if (screen === 'skip') body = skipView();
   else if (screen === 'settings') body = settingsView();
+  else if (screen === 'journal') body = journalView();
   const typedFocus = (document.activeElement as HTMLInputElement | null)?.id === 'ans';
   const typed = (document.getElementById('ans') as HTMLInputElement | null)?.value;
   const due = dueLeft();
@@ -915,8 +999,16 @@ function render() {
       <button class="${tab === 'home' || tab === 'settings' ? 'on' : ''}" data-act="tab" data-t="home">${ico('castle')}마을</button>
       <button class="${tab === 'learn' ? 'on' : ''}" data-act="tab" data-t="learn">${ico('rune')}배우기</button>
       <button class="${tab === 'battle' ? 'on' : ''}" data-act="navbattle">${ico('sword')}전투${due ? `<span class="dot">${Math.min(due, 30)}</span>` : ''}</button>
-      <button class="${tab === 'dex' ? 'on' : ''}" data-act="tab" data-t="dex">${ico('book')}도감</button></div></nav>`;
+      <button class="${tab === 'dex' ? 'on' : ''}" data-act="tab" data-t="dex">${ico('book')}도감</button>
+      <button class="${tab === 'journal' ? 'on' : ''}" data-act="tab" data-t="journal">${ico('journal')}일지</button></div></nav>`;
+  const keepScroll = (document.querySelector('.hm-scroll') as HTMLElement | null)?.scrollLeft;
   app.innerHTML = `<main>${body}</main>${nav}${modalView()}`;
+  // 잔디: 처음엔 오늘이 보이게, 다시 그릴 땐 보던 위치 유지
+  const hs = document.querySelector('.hm-scroll') as HTMLElement | null;
+  if (hs) {
+    const t = hs.querySelector('.today') as HTMLElement | null;
+    hs.scrollLeft = keepScroll ?? (t ? t.parentElement!.offsetLeft - hs.clientWidth + 60 : hs.scrollWidth);
+  }
   const ans = document.getElementById('ans') as HTMLInputElement | null;
   if (ans && typed !== undefined) { ans.value = typed; if (typedFocus) ans.focus(); }
 }
@@ -991,6 +1083,12 @@ app.addEventListener('click', async (e) => {
     case 'skipswap': if (learn) { const w = learn.swaps[0]; w.typed = '(건너뜀)'; w.done = true; w.grade = null; render(); } break;
     case 'mymine': leave(); screen = 'dex'; dexMine = true; render(); window.scrollTo(0, 0); break;
     case 'dexmine': dexMine = true; render(); break;
+    case 'showen': shownEn.add(el.dataset.k ?? ''); render(); break;
+    case 'hideen': if (!showAllEn) { shownEn.delete(el.dataset.k ?? ''); render(); } break;
+    case 'allen': showAllEn = !showAllEn; shownEn.clear(); try { localStorage.setItem('pe-show-en', showAllEn ? '1' : '0'); } catch { /* 저장 못 해도 됨 */ } render(); break;
+    case 'jday': jDay = jDay === el.dataset.k ? '' : el.dataset.k ?? ''; render(); break;
+    case 'jyear': jYear = Number(el.dataset.y); jDay = ''; render(); break;
+    case 'jperiod': jPeriod = (el.dataset.p as Period) ?? 'week'; render(); break;
     case 'delmine': {
       const id = Number(el.dataset.id);
       if (!confirm('이 문장을 문장집에서 지울까요?')) break;
