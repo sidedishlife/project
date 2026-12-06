@@ -802,7 +802,7 @@ function realView() {
     return `<button class="card spell" data-act="${r ? 'open' : 'learnextra'}" data-d="${d}" style="text-align:left">
       <span class="srow"><span class="grow"><span class="small muted" style="display:block">${esc(dayLabel(d))} · ${esc(p.source ?? '')}</span><span class="en" style="display:block">${esc(p.p)}</span><span class="ko">${esc(p.m)}</span></span>${right}</span></button>`;
   }).join('');
-  return layout(rg.bg, top, `<div class="card lav small">Craft '영어 표현 노트'의 '오늘의 패턴'에서 매주 일요일 저녁에 추가돼요. DAY 진도·하루 개수와 상관없이 언제든 새길 수 있고, 새긴 뒤에는 전투에 함께 나와요.</div>${rows}`);
+  return layout(rg.bg, top, `<div class="card lav small">Craft '영어 표현 노트'의 '오늘의 패턴'에서 매주 금요일 저녁에 추가돼요. DAY 진도·하루 개수와 상관없이 언제든 새길 수 있고, 새긴 뒤에는 전투에 함께 나와요.</div>${rows}`);
 }
 
 // ───────── 도감
@@ -824,7 +824,7 @@ function dexView() {
       <div class="small muted" style="margin:0 0 10px">${esc(c.title)}${ch === EXTRA_CHAPTER ? '' : ` · DAY ${c.days[0]}–${c.days[c.days.length - 1]}`}</div>
       <div class="slots">${slots}</div>
       ${st.bossCleared.includes(ch) ? `<div class="small" style="margin-top:10px">${ico('crown')} 보스 처치 · 칭호 ${esc(rg.title)}</div>` : ''}
-      ${ch === EXTRA_CHAPTER ? '<div class="small muted" style="margin-top:10px">Craft ‘영어 표현 노트’의 ‘오늘의 패턴’에서 매주 일요일 저녁에 새 룬이 추가돼요. 보스는 없어요.</div>' : ''}</div>
+      ${ch === EXTRA_CHAPTER ? '<div class="small muted" style="margin-top:10px">Craft ‘영어 표현 노트’의 ‘오늘의 패턴’에서 매주 금요일 저녁에 새 룬이 추가돼요. 보스는 없어요.</div>' : ''}</div>
     <div class="card"><div class="legend">${counts.map(({ tr, n }) => `<span><i style="--c:${tr.color}"></i>${tr.name} ${n}</span>`).join('')}<span><b style="color:var(--red)">!</b> 흐려진 룬</span></div></div>
     ${dexCards(c.days)}`);
 }
