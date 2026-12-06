@@ -1,5 +1,5 @@
 {
-  "note": "나의 실전 룬(9번째 지역). 구글 드라이브 '오늘의 패턴' 문서에서만 매주 자동으로 추가('주간 자주 쓰는 말' 문서는 가져오지 않음). day는 101부터(화면에는 '실전 N'으로 표시). key = 예문 속에서 찾는 고정 부분(없으면 p에서 ~·?를 뺀 것). ex = [영어, 한국어, 출처(D=문서 원문, AI=예문이 모자라 보충)]",
+  "note": "나의 실전 룬(9번째 지역). Craft '[ 영어 표현 노트 ]' 폴더의 '오늘의 패턴' 문서에서만(2026-12-06부터, 그 전은 구글 드라이브) 매주 자동으로 추가('주간 자주 쓰는 말' 문서는 가져오지 않음). day는 101부터(화면에는 '실전 N'으로 표시). key = 예문 속에서 찾는 고정 부분(없으면 p에서 ~·?를 뺀 것). ex = [영어, 한국어, 출처(D=문서 원문, AI=예문이 모자라 보충)]",
   "synced": [
     {
       "id": "1wiy-VT5vjRc0YepvrSz6vpzkWA_ofDcFPrglJOMKLgA",
@@ -102,12 +102,54 @@
           "D"
         ]
       ]
+    },
+    {
+      "day": 104,
+      "added": "2026-12-06",
+      "source": "2026-12-05 오늘의 패턴",
+      "p": "That said, ~",
+      "key": "That said,",
+      "m": "그렇다고는 해도 / 다만 ~",
+      "tip": "앞말을 인정한 뒤 단서·반론을 붙일 때.",
+      "form": "(앞 문장). That said, + 문장",
+      "use": "상대 논리나 좋은 점을 먼저 인정하고, 조건이나 반론을 정중하게 덧붙일 때. 보고서·발표·회의·비즈니스 메일에 두루 어울리는 격식 있는 말투예요.",
+      "note": "That said 뒤에서 한 박자 쉬어 주면 자연스러워요. 비슷한 말: Having said that, ~ / That being said, ~",
+      "pron": "댓 세드 → That의 t는 거의 안 나고, said에 강세. 'That said,' 뒤에 짧게 쉬기",
+      "ex": [
+        [
+          "The pilot reduced review time by 30%. That said, we still need a cost model before scaling it to other sites.",
+          "시범 적용으로 검토 시간이 30% 줄었습니다. 다만 다른 현장으로 확대하기 전에 비용 모델이 아직 필요합니다.",
+          "D"
+        ],
+        [
+          "That's a fair point. That said, let's check whether the vendor can handle the extra volume before we commit.",
+          "타당한 지적입니다. 그렇다고는 해도, 확정하기 전에 벤더가 추가 물량을 감당할 수 있는지 확인해 봅시다.",
+          "D"
+        ],
+        [
+          "The new tablet is great for reading. That said, it's too heavy to carry every day.",
+          "새 태블릿은 읽기엔 정말 좋아요. 그렇다고는 해도 매일 들고 다니기엔 너무 무거워요.",
+          "D"
+        ]
+      ]
     }
   ],
   "ignored": [
     {
       "id": "1-6ZPRB0bGmP4URRA_o5aelRuwqDM7aN3k4GD0OA73ps",
       "title": "2026-12-04 주간 자주 쓰는 말 영어 표현"
+    }
+  ],
+  "craft_synced": [
+    {
+      "id": "ea71720f-dc4d-4fec-becf-170e4f9cff26",
+      "title": "2026-12-02 오늘의 패턴 — We need to align on ~",
+      "day": 101
+    },
+    {
+      "id": "fb2e6e2b-57f5-4f30-bd20-8733a7e14ac9",
+      "title": "2026-12-05 오늘의 패턴 — That said, ~",
+      "day": 104
     }
   ]
 }

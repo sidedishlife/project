@@ -1,5 +1,5 @@
 // 교재: 기본 100개 패턴(8챕터) × 예문 3개 + 나의 실전 룬(9번째 지역, DAY 101~)
-// 원본: pattern/data/patterns.json (기본), pattern/data/extra.json (구글 드라이브 문서에서 매주 추가)
+// 원본: pattern/data/patterns.json (기본), pattern/data/extra.json (Craft '영어 표현 노트' 폴더에서 매주 추가, 예전엔 구글 드라이브)
 import raw from '../data/patterns.json';
 import extraRaw from '../data/extra.json';
 
