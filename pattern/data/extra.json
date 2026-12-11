@@ -132,6 +132,182 @@
           "D"
         ]
       ]
+    },
+    {
+      "day": 105,
+      "added": "2026-12-11",
+      "source": "2026-12-06 오늘의 패턴",
+      "p": "It's worth noting that ~",
+      "m": "~라는 점은 짚고 넘어갈 만해요",
+      "tip": "핵심 근거·제약·리스크를 부각할 때.",
+      "form": "It's worth noting that + 문장",
+      "use": "보고나 회의에서 듣는 사람이 놓치기 쉬운 근거, 제약 조건, 리스크를 콕 집어 강조할 때. 단정하지 않고 정중하게 주의를 끄는 말투예요.",
+      "note": "비슷한 말: It's important to note that ~ (더 강함) / Keep in mind that ~ (더 구어체).",
+      "pron": "이츠 워스 노우딩 댓 → worth의 th는 혀끝을 이 사이에 물고 바람만, noting의 t는 '노우딩'처럼 굴려도 자연스러움",
+      "ex": [
+        [
+          "It's worth noting that this technology demonstration relies on verified field data rather than estimates.",
+          "이번 기술 실증은 추정치가 아니라 검증된 현장 데이터에 기반한다는 점을 짚고 넘어갈 필요가 있습니다.",
+          "D"
+        ],
+        [
+          "It's worth noting that we haven't finalized the evaluation criteria with the partner team yet.",
+          "아직 협업 부서와 평가 기준을 최종 확정하지 않았다는 점은 유념해야 합니다.",
+          "D"
+        ],
+        [
+          "It's worth noting that the restaurant closes early on Sundays, so we should leave by six.",
+          "그 식당은 일요일에 일찍 문을 닫으니 여섯 시 전에는 출발하는 게 좋겠어요.",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 106,
+      "added": "2026-12-11",
+      "source": "2026-12-07 오늘의 패턴",
+      "p": "From a practical standpoint, ~",
+      "m": "실무적인 관점에서 보면 / 현실적으로 따져 보면 ~",
+      "tip": "이론보다 현장·비용·일정을 기준으로 말할 때.",
+      "form": "From a practical standpoint, + 문장",
+      "use": "이상적인 계획보다 현장 적용성, 비용·일정, 실제 수요를 기준으로 의견을 낼 때. 반대 의견을 부드럽게 꺼낼 때도 좋아요.",
+      "note": "비슷한 말: Practically speaking, ~ / In practice, ~. 관점 바꾸기: From a cost standpoint, ~ / From a safety standpoint, ~",
+      "pron": "프러머 프랙티컬 스탠드포인트 → From a를 '프러머'로 약하게 붙이고, 프랙-티컬, 스탠드-포인트 앞에 강세",
+      "ex": [
+        [
+          "From a practical standpoint, starting with a small technology demonstration is much safer than a full-scale rollout.",
+          "실무적인 관점에서 보면, 전면 도입보다는 소규모 기술 실증으로 시작하는 편이 훨씬 안전합니다.",
+          "D"
+        ],
+        [
+          "From a practical standpoint, we should define the field team's requirements before selecting any AI tool.",
+          "현실적으로 따져 보면, 어떤 AI 도구를 고르기 전에 현장 부서의 요구사항부터 정리해야 합니다.",
+          "D"
+        ],
+        [
+          "From a practical standpoint, taking the subway makes more sense today because of the rain.",
+          "현실적으로 보면, 오늘은 비가 오니까 지하철을 타는 게 훨씬 나아요.",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 107,
+      "added": "2026-12-11",
+      "source": "2026-12-08 오늘의 패턴",
+      "p": "To put it simply, ~",
+      "m": "간단히 말하면 / 쉽게 말해 ~",
+      "tip": "복잡한 설명 뒤 핵심 결론을 한 줄로.",
+      "form": "To put it simply, + 결론 문장",
+      "use": "기술 배경이나 긴 설명을 마친 뒤 결론을 한 줄로 압축할 때. 보고 마무리, 비전문가에게 설명할 때 특히 좋아요.",
+      "note": "비슷한 말: Simply put, ~ / In short, ~ / Long story short, ~ (가장 구어체).",
+      "pron": "투 푸릿 심플리 → put it의 t가 모음 사이에서 굴러 '푸릿', 강세는 푸-와 심-",
+      "ex": [
+        [
+          "To put it simply, we need to build a knowledge base first before automating the engineering workflow.",
+          "간단히 말하면, 엔지니어링 업무를 자동화하기 전에 먼저 지식 체계부터 구축해야 합니다.",
+          "D"
+        ],
+        [
+          "To put it simply, this technology demonstration focuses on verifying field demand rather than testing every feature.",
+          "쉽게 말해, 이번 기술 실증은 모든 기능을 시험하기보다 현장 수요를 검증하는 데 초점을 맞춥니다.",
+          "D"
+        ],
+        [
+          "To put it simply, I stayed up late reading a web novel, so I'm exhausted today.",
+          "간단히 말하면, 어제 밤늦게까지 웹소설을 보느라 오늘 완전 피곤해요.",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 108,
+      "added": "2026-12-11",
+      "source": "2026-12-09 오늘의 패턴",
+      "p": "We're on track to ~",
+      "key": "on track to",
+      "m": "예정대로 ~할 수 있어요 / 순조롭게 가고 있어요",
+      "tip": "일정·목표가 계획대로 진행 중임을 보고할 때.",
+      "form": "We're on track to + 동사원형 · on track for + 명사",
+      "use": "진행 상황 보고의 기본 표현. 목표 일정을 맞출 수 있다고 자신 있게 말할 때 써요. 조건을 붙이면(As long as ~) 리스크까지 함께 전달돼요.",
+      "note": "짝 표현: 밀릴 때 We're behind schedule on ~, 위험할 때 We're at risk of ~ing.",
+      "pron": "위어 온 트랙 투 → 앞 세 단어가 붙어 '위런트랙'처럼, 강세는 track",
+      "ex": [
+        [
+          "We're on track to finish the technical validation by the end of this quarter.",
+          "이번 분기 말까지 기술 실증을 예정대로 마칩니다.",
+          "D"
+        ],
+        [
+          "As long as the data comes in by Friday, we're on track to demo the prototype next week.",
+          "금요일까지 데이터만 들어오면, 다음 주 프로토타입 시연도 일정대로 가능합니다.",
+          "D"
+        ],
+        [
+          "If we leave now, we're on track to catch the seven o'clock train.",
+          "지금 출발하면 7시 기차는 무리 없이 탈 수 있어요.",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 109,
+      "added": "2026-12-11",
+      "source": "2026-12-10 오늘의 패턴",
+      "p": "Let's take a closer look at ~",
+      "m": "~을 좀 더 자세히 살펴봅시다",
+      "tip": "자료·수치·원인을 구체적으로 들여다보자고 할 때.",
+      "form": "Let's take a closer look at + 명사 / 의문사절(what caused ~)",
+      "use": "회의나 보고에서 대충 넘어가지 말고 핵심 자료, 수치, 원인을 깊이 보자고 제안할 때. 발표에서 다음 슬라이드로 넘어가는 말로도 자주 써요.",
+      "note": "비슷한 말: Let's dig into ~ (더 구어체) / Let's examine ~ (더 딱딱함).",
+      "pron": "렛츠 테이커 클로우저 루캣 → take a는 '테이커', look at은 '루캣'으로 이어서",
+      "ex": [
+        [
+          "Let's take a closer look at the evaluation results from our AI research project.",
+          "AI 연구과제 완료평가 결과를 좀 더 자세히 살펴보겠습니다.",
+          "D"
+        ],
+        [
+          "Let's take a closer look at what caused the delay before we finalize the schedule.",
+          "일정을 확정하기 전에 지연 원인을 좀 더 자세히 들여다봅시다.",
+          "D"
+        ],
+        [
+          "Let's take a closer look at the track layout before we order the gift.",
+          "선물을 주문하기 전에 트랙 구성을 좀 더 자세히 살펴보자.",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 110,
+      "added": "2026-12-11",
+      "source": "2026-12-11 오늘의 패턴",
+      "p": "I'd like to walk you through ~",
+      "key": "walk you through",
+      "m": "~을 차근차근 설명해 드릴게요 / 순서대로 안내해 드릴게요",
+      "tip": "보고·발표에서 내용을 순서대로 짚어 줄 때.",
+      "form": "I'd like to walk you through + 명사 · I'll walk you through how to ~",
+      "use": "발표나 보고를 시작할 때 '이제 하나씩 짚어 드리겠다'고 여는 말. 일상에서는 사용법을 단계별로 알려 줄 때 I'll walk you through ~로 가볍게 써요.",
+      "note": "walk A through B = A에게 B를 차근차근 설명하다. 사람이 가운데 들어가요 (walk you through, walk the team through).",
+      "pron": "아읻 라잌 투 워큐 쓰루 → walk you가 이어져 '워큐', through의 th는 혀끝을 이 사이에",
+      "ex": [
+        [
+          "I'd like to walk you through our weekly AI research progress and next week's milestones.",
+          "이번 주 AI 연구 진행 현황과 다음 주 주요 일정을 순서대로 보고드리겠습니다.",
+          "D"
+        ],
+        [
+          "Before we finalize the architecture, I'd like to walk you through the pilot test results.",
+          "아키텍처를 확정하기 전에 기술 실증 결과를 차근차근 짚어 드리고 싶습니다.",
+          "D"
+        ],
+        [
+          "Let me grab my tablet, and I'll walk you through how to set up the smart home app.",
+          "태블릿 좀 가져와서 스마트홈 앱 설정하는 법을 하나씩 알려드릴게요.",
+          "D"
+        ]
+      ]
     }
   ],
   "ignored": [
@@ -150,6 +326,51 @@
       "id": "fb2e6e2b-57f5-4f30-bd20-8733a7e14ac9",
       "title": "2026-12-05 오늘의 패턴 — That said, ~",
       "day": 104
+    },
+    {
+      "id": "243803ff-382f-420d-b4ed-5242d6d16984",
+      "title": "2026-12-03 오늘의 패턴 — Let's hold off on ~",
+      "day": 102
+    },
+    {
+      "id": "ccaa5da6-29da-4ac2-9ea6-f57d72426b6d",
+      "title": "2026-12-04 오늘의 패턴 — Let's touch base on ~",
+      "day": 103
+    },
+    {
+      "id": "cb8b1ac9-c3d3-414b-a9a2-dd0d4e713e0a",
+      "title": "2026-12-05 오늘의 패턴 — That said, ~",
+      "day": 104
+    },
+    {
+      "id": "6d52e047-f4c4-4289-bb4d-d2828f4f45bf",
+      "title": "2026-12-06 오늘의 패턴 — It's worth noting that ~",
+      "day": 105
+    },
+    {
+      "id": "f0fe19ca-5120-4a1c-a604-4e7b9486d51d",
+      "title": "2026-12-07 오늘의 패턴 — From a practical standpoint, ~",
+      "day": 106
+    },
+    {
+      "id": "dbbb9cea-7cb7-460b-bd59-d51838bfaaf1",
+      "title": "2026-12-08 오늘의 패턴 — To put it simply, ~",
+      "day": 107
+    },
+    {
+      "id": "4873193d-e6d1-406a-8c73-6361267354c0",
+      "title": "2026-12-09 오늘의 패턴 — We're on track to ~",
+      "day": 108
+    },
+    {
+      "id": "c4a5c4f6-6720-4ffd-b0e4-ea8d3e2f61b3",
+      "title": "2026-12-10 오늘의 패턴 — Let's take a closer look at ~",
+      "day": 109
+    },
+    {
+      "id": "2553edc4-cf1d-4306-9a7e-3efd68762a6f",
+      "title": "2026-12-11 오늘의 패턴 — I'd like to walk you through ~",
+      "day": 110
     }
   ]
 }
