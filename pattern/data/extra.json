@@ -308,6 +308,122 @@
           "D"
         ]
       ]
+    },
+    {
+      "day": 111,
+      "added": "2026-12-18",
+      "source": "2026-12-12 오늘의 패턴",
+      "p": "When it comes to ~",
+      "m": "~에 관해서라면 / ~하는 데 있어서는",
+      "tip": "주제를 딱 정해 놓고 의견을 말할 때.",
+      "form": "When it comes to + 명사 / -ing, + 문장",
+      "use": "여러 이야기 중 한 주제를 콕 집어 '이 부분에 대해서는'이라고 범위를 정하고 의견·기준을 말할 때. 회의에서 논점을 정리할 때 특히 좋아요.",
+      "note": "to는 전치사라 뒤에 명사나 -ing가 와요 (When it comes to cooking, ~). 동사원형을 쓰지 않게 주의.",
+      "pron": "웨닛 컴즈 투 → When it이 이어져 '웨닛', it의 t는 약하게. 강세는 comes",
+      "ex": [
+        [
+          "When it comes to field deployment, reliability matters more than flashy features.",
+          "현장 실증에 있어서는 화려한 기능보다 안정성이 더 중요합니다.",
+          "D"
+        ],
+        [
+          "When it comes to budget approval, we should align with the finance team first.",
+          "예산 승인 건에 대해서는 재무팀과 먼저 방향을 맞추는 게 좋겠습니다.",
+          "D"
+        ],
+        [
+          "When it comes to weekend coffee, I prefer a quiet neighborhood cafe.",
+          "주말 커피라면 저는 조용한 동네 카페를 선호합니다.",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 112,
+      "added": "2026-12-18",
+      "source": "2026-12-13 오늘의 패턴",
+      "p": "It depends on ~",
+      "m": "~에 따라 달라요 / ~하기 나름이에요",
+      "tip": "단정하지 않고 조건에 따라 다르다고 할 때.",
+      "form": "It depends on + 명사 / 의문사절(how much ~, whether ~)",
+      "use": "확답을 바로 줄 수 없을 때 '조건·상황·사람에 따라 다르다'고 정직하게 말하는 기본 표현. 뒤에 '그래서 먼저 확인할게요'를 붙이면 업무 답변이 깔끔해져요.",
+      "note": "짧게 It depends. 만 써도 '경우에 따라 달라요'. depend on은 on을 빼지 않아요 (It depends the weather ✗).",
+      "pron": "잇 디펜존 → depends의 '펜'에 강세, 끝소리 z와 on을 이어 '디펜존'",
+      "ex": [
+        [
+          "It depends on the team's schedule, so I'll check first.",
+          "팀 일정에 따라 달라서, 먼저 확인해 볼게요.",
+          "D"
+        ],
+        [
+          "It depends on how much time we have left.",
+          "시간이 얼마나 남았는지에 따라 달라요.",
+          "D"
+        ],
+        [
+          "It depends on the weather this weekend.",
+          "이번 주말 날씨에 따라 달라요.",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 113,
+      "added": "2026-12-18",
+      "source": "2026-12-16 오늘의 패턴",
+      "p": "I'm used to ~",
+      "m": "~에 익숙해요 / ~하는 데 익숙해요",
+      "tip": "지금 익숙해진 상태·경험을 말할 때.",
+      "form": "I'm used to + 명사 / -ing",
+      "use": "어떤 일이나 환경이 이제 편하다고 말할 때. 업무에서는 '그 일 해 봐서 괜찮다'고 자신감 있게 맡겠다고 할 때 좋아요.",
+      "note": "헷갈림 주의: I used to + 동사원형 = 예전에 ~하곤 했다 (지금은 아님). I'm used to + -ing = 지금 ~에 익숙하다. 익숙해지는 중이면 I'm getting used to ~.",
+      "pron": "아임 유스트 투 → used의 d와 to의 t가 겹쳐 '유즈드 투'가 아니라 '유스트 투'로 한 번에",
+      "ex": [
+        [
+          "I'm used to working with tight deadlines, so I can wrap up the draft by Friday.",
+          "촉박한 마감에 맞춰 일하는 데 익숙해서, 금요일까지 초안을 마무리할 수 있습니다.",
+          "D"
+        ],
+        [
+          "I'm used to handling cross-team meetings, so feel free to loop me in anytime.",
+          "유관 부서 미팅 조율에는 익숙하니까 언제든 편하게 불러 주세요.",
+          "D"
+        ],
+        [
+          "I'm used to getting up early, so a 6 a.m. call doesn't bother me at all.",
+          "일찍 일어나는 게 익숙해서 아침 6시 전화도 전혀 부담 없어요.",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 114,
+      "added": "2026-12-18",
+      "source": "2026-12-17 오늘의 패턴",
+      "p": "Could you let me know ~?",
+      "m": "~인지 / ~되면 알려주실 수 있나요?",
+      "tip": "일정·진행·변경 여부를 부드럽게 회신 요청할 때.",
+      "form": "Could you let me know + when / if / whether ~?",
+      "use": "상대에게 부담 주지 않고 소식을 달라고 할 때 쓰는 가장 기본적인 정중한 요청. 메일 끝맺음이나 회의 마무리에 자주 써요.",
+      "note": "더 정중하게: Would you mind letting me know ~? / 메일 마무리: Please let me know if you have any questions.",
+      "pron": "쿠쥬 렛미 노우 → Could you는 '쿠쥬', let me의 t는 약하게 '레(트)미'",
+      "ex": [
+        [
+          "Could you let me know when the final report is ready?",
+          "최종 보고서가 준비되면 알려주실 수 있나요?",
+          "D"
+        ],
+        [
+          "Could you let me know if the meeting time changes?",
+          "회의 시간이 바뀌면 알려주시겠어요?",
+          "D"
+        ],
+        [
+          "Could you let me know when you get home safely?",
+          "집에 무사히 도착하면 알려줄래요?",
+          "D"
+        ]
+      ]
     }
   ],
   "ignored": [
@@ -371,6 +487,44 @@
       "id": "2553edc4-cf1d-4306-9a7e-3efd68762a6f",
       "title": "2026-12-11 오늘의 패턴 — I'd like to walk you through ~",
       "day": 110
+    },
+    {
+      "id": "a8f1990e-026e-4c75-bb19-bc67ad8ad713",
+      "title": "2026-12-12 오늘의 패턴 — When it comes to ~",
+      "day": 111
+    },
+    {
+      "id": "4840f564-4d6a-457c-993f-740694a8666f",
+      "title": "2026-12-13 오늘의 패턴 — It depends on ~",
+      "day": 112
+    },
+    {
+      "id": "e333693c-6833-45d5-8e9f-178f95cb3141",
+      "title": "2026-12-14 오늘의 패턴 — I'm thinking about ~",
+      "day": 23,
+      "skipped": "기본 DAY 23과 같아 건너뜀"
+    },
+    {
+      "id": "78750e57-09fe-4665-b67b-8b2741cc13ed",
+      "title": "2026-12-15 오늘의 패턴 — Make sure to ~",
+      "day": 42,
+      "skipped": "기본 DAY 42와 같아 건너뜀"
+    },
+    {
+      "id": "e8c4c623-e865-483b-9e9c-b5912b9fa093",
+      "title": "2026-12-16 오늘의 패턴 — I'm used to ~",
+      "day": 113
+    },
+    {
+      "id": "ebe4602c-253f-4d5f-8f85-3083855deb9e",
+      "title": "2026-12-17 오늘의 패턴 — Could you let me know ~?",
+      "day": 114
+    },
+    {
+      "id": "56d70869-bd32-42cb-b154-db8afa1b2cc6",
+      "title": "2026-12-18 오늘의 패턴 — It takes ~ to …",
+      "day": 52,
+      "skipped": "기본 DAY 52와 같아 건너뜀"
     }
   ]
 }
