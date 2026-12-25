@@ -424,6 +424,122 @@
           "D"
         ]
       ]
+    },
+    {
+      "day": 115,
+      "added": "2026-12-25",
+      "source": "2026-12-19 오늘의 패턴",
+      "p": "Why don't we ~?",
+      "m": "우리 ~하는 게 어때요?",
+      "tip": "나를 포함해 '같이 ~하자'고 부담 없이 제안할 때.",
+      "form": "Why don't we + 동사원형?",
+      "use": "회의에서 방향이나 다음 행동을 부드럽게 제안할 때. Let's ~보다 한 발 물러선 느낌이라 상대가 거절하기도 편해요.",
+      "note": "Why don't you ~?(DAY 95)는 상대에게 권하는 말, Why don't we ~?는 '우리 같이'예요. 질문처럼 보이지만 이유를 묻는 게 아니라 제안이에요.",
+      "pron": "와이 돈 위 → don't의 t는 거의 생략하고 부드럽게, 끝을 살짝 올려 제안하는 느낌",
+      "ex": [
+        [
+          "Why don't we run a small pilot first before scaling it up?",
+          "전체로 확대하기 전에 작은 파일럿부터 돌려보는 게 어떨까요?",
+          "D"
+        ],
+        [
+          "Why don't we take a five-minute break and come back to this?",
+          "5분만 쉬었다가 이 얘기 이어서 하는 게 어떨까요?",
+          "D"
+        ],
+        [
+          "Why don't we grab something warm to eat on the way home?",
+          "집에 가는 길에 따뜻한 거라도 좀 먹고 갈까요?",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 116,
+      "added": "2026-12-25",
+      "source": "2026-12-20 오늘의 패턴",
+      "p": "It's up to ~",
+      "m": "~에 달려 있어요 / ~가 정할 일이에요",
+      "tip": "결정권이 누구에게 있는지 말할 때.",
+      "form": "It's up to + 사람 (+ to 동사 / whether ~ / what ~)",
+      "use": "선택이나 승인 권한이 특정 사람·조직에게 있다고 정리할 때. 상대에게 결정을 넘기며 존중을 표현할 때도 좋아요 (It's up to you).",
+      "note": "It's up to you. 단독으로 '네가 정해 / 당신 뜻대로 하세요'. 비슷한 말: It's your call.",
+      "pron": "이첩투 → up에 강세, up의 p와 to가 이어져 '이첩투'처럼 가볍게",
+      "ex": [
+        [
+          "It's up to the steering committee to approve the POC budget.",
+          "POC 예산 승인 여부는 운영위원회 결정에 달려 있습니다.",
+          "D"
+        ],
+        [
+          "It's up to you whether we kick off the pilot this week or next.",
+          "파일럿을 이번 주에 시작할지 다음 주에 할지는 그쪽 선택에 달려 있어요.",
+          "D"
+        ],
+        [
+          "It's up to you what we have for dinner tonight.",
+          "오늘 저녁 메뉴는 네가 정하는 대로 먹을게.",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 117,
+      "added": "2026-12-25",
+      "source": "2026-12-21 오늘의 패턴",
+      "p": "I'd rather ~",
+      "m": "~하는 편이 낫겠어요 / 차라리 ~할래요",
+      "tip": "여러 선택지 중 더 나은 쪽을 부드럽게 고를 때.",
+      "form": "I'd rather + 동사원형 (+ than 동사원형)",
+      "use": "더 선호하는 방향을 정중하게 밝힐 때. 회의에서 대안을 고를 때나, 상대 제안을 무리 없이 다른 쪽으로 돌릴 때 좋아요.",
+      "note": "I'd rather는 I would rather. 뒤에 to를 붙이지 않아요 (I'd rather to stay ✗). 비교는 than: I'd rather talk than email. 거절: I'd rather not.",
+      "pron": "아읻 래더 → I'd는 짧게, rather 첫 음절 '래'에 강세",
+      "ex": [
+        [
+          "I'd rather test this with a small pilot before scaling it up.",
+          "규모를 키우기 전에 작은 파일럿으로 먼저 검증하는 편이 낫겠습니다.",
+          "D"
+        ],
+        [
+          "I'd rather talk it over in person than write a long email.",
+          "긴 이메일을 쓰기보다는 직접 만나서 이야기하는 게 낫겠어요.",
+          "D"
+        ],
+        [
+          "I'd rather stay home tonight and get some rest.",
+          "오늘 밤은 그냥 집에 있으면서 좀 쉬고 싶어요.",
+          "D"
+        ]
+      ]
+    },
+    {
+      "day": 118,
+      "added": "2026-12-25",
+      "source": "2026-12-22 오늘의 패턴",
+      "p": "I'm supposed to ~",
+      "m": "~하기로 되어 있어요 / ~해야 해요",
+      "tip": "계획·약속·규칙상 정해진 일을 말할 때.",
+      "form": "I'm supposed to + 동사원형",
+      "use": "내 의지보다는 약속, 일정, 규칙으로 정해진 일을 말할 때. 회의를 일찍 마쳐야 하는 이유를 댈 때처럼 업무에서 자주 써요.",
+      "note": "과거형 I was supposed to ~는 '~하기로 했었는데 (못 했다)'는 아쉬움. have to보다 덜 강하고, '원래 그렇게 정해져 있다'는 느낌이에요.",
+      "pron": "아임 써포우스트 투 → supposed의 d가 to의 t와 합쳐져 '써포우스트'로 짧게",
+      "ex": [
+        [
+          "I'm supposed to share the AI roadmap draft with the team by Friday.",
+          "금요일까지 팀에 AI 로드맵 초안을 공유하기로 되어 있어요.",
+          "D"
+        ],
+        [
+          "I'm supposed to join the review meeting at two, so let's wrap up early.",
+          "2시에 검토 회의에 들어가기로 되어 있어서, 조금 일찍 마무리하죠.",
+          "D"
+        ],
+        [
+          "I'm supposed to pick up my nephew from school today.",
+          "오늘 조카를 학교에서 데려오기로 되어 있어요.",
+          "D"
+        ]
+      ]
     }
   ],
   "ignored": [
@@ -525,6 +641,38 @@
       "title": "2026-12-18 오늘의 패턴 — It takes ~ to …",
       "day": 52,
       "skipped": "기본 DAY 52와 같아 건너뜀"
+    },
+    {
+      "id": "4e22f18f-012a-4b71-8869-5f0ce1098d71",
+      "title": "2026-12-19 오늘의 패턴 — Why don't we ~?",
+      "day": 115
+    },
+    {
+      "id": "9031cf4a-acac-4682-8b93-1f5f16ed6483",
+      "title": "2026-12-20 오늘의 패턴 — It's up to ~",
+      "day": 116
+    },
+    {
+      "id": "d81e56a7-6163-4390-992a-dac7c63292c2",
+      "title": "2026-12-21 오늘의 패턴 — I'd rather ~",
+      "day": 117
+    },
+    {
+      "id": "0bea0df9-d339-4cac-ab1c-e0b8ff6a977c",
+      "title": "2026-12-22 오늘의 패턴 — I'm supposed to ~",
+      "day": 118
+    },
+    {
+      "id": "9cb43fc7-a0a5-495a-87b5-75cb73e9f5b1",
+      "title": "2026-12-24 오늘의 패턴 — Feel free to ~",
+      "day": 51,
+      "skipped": "기본 DAY 51과 같아 건너뜀"
+    },
+    {
+      "id": "19e58305-838f-46e3-8003-cea8da493c65",
+      "title": "2026-12-25 오늘의 패턴 — I'm looking forward to ~",
+      "day": 25,
+      "skipped": "기본 DAY 25와 같아 건너뜀"
     }
   ]
 }
